@@ -24,7 +24,7 @@ include seeded and abusive increments; do not present them as verified people.
 
 ## Alerts and investigation
 
-Cloudflare account monitors email the account owner when more than 100 external
+Cloudflare account monitors are configured to email the account owner when more than 100 external
 thanks requests occur in five minutes, or when more than five external 5xx
 responses occur in five minutes. They evaluate every five minutes and repeat at
 most hourly. The SQL queries explicitly select `requestSource = 'eyeball'` so
@@ -32,6 +32,11 @@ internal Cache API misses are not misclassified as visitor errors. Analytics
 may be sampled and delayed. Workers Observability saved query **Antigravity
 thanks outcomes** groups Worker responses by status; WAF blocks happen before
 the Worker and are visible in Cloudflare Security Events / HTTP analytics.
+
+As of 2026-11-29, SQL previews and a test notification were verified, but a
+threshold-triggered notification did not appear during the synthetic test.
+Do not rely on automatic alerting until a real threshold event is observed in
+notification history and delivered.
 
 Inspect both WAF and Worker outcomes when a monitor fires. A high request rate
 alone does not prove compromise; a change in the counter is not necessarily
