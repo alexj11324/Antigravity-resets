@@ -74,6 +74,14 @@ function notFoundResponse() {
 
 const app = {
   async scheduled(_controller, env) {
+    if (env.DB && new Date(_controller.scheduledTime).getUTCMinutes() === 0) {
+      try {
+        await env.DB.prepare("DELETE FROM thanks_rate_limits WHERE hour_start < ?")
+          .bind(Math.floor(_controller.scheduledTime / 1000) - 3600).run();
+      } catch (error) {
+        console.error("thanks_rate_cleanup_failed", error);
+      }
+    }
     // Translations first: they are independent of the outbox, and a broken
     // outbox must not starve the backfill.
     try {

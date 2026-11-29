@@ -822,6 +822,8 @@ body {
 }
 
 /* Rounded-rectangle multi-click thanks button matching codex-resets.com */
+.thanks-feedback { display: block; max-width: 14rem; margin-top: 0.4rem; font-size: 0.75rem; }
+.thanks-feedback[hidden] { display: none; }
 .thanks-card-btn {
   display: inline-flex;
   align-items: center;

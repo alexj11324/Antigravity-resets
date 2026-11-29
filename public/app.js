@@ -60,6 +60,7 @@ const state = {
 
 let pendingThanksDelta = 0;
 let thanksFlushTimer = null;
+let thanksInFlight = false;
 
 const els = {
   brandAvatar: document.getElementById("brandAvatar"),
@@ -106,6 +107,7 @@ const els = {
   thanksBtn: document.getElementById("thanksBtn"),
   thanksLabel: document.getElementById("thanksLabel"),
   thanksCount: document.getElementById("thanksCount"),
+  thanksFeedback: document.getElementById("thanksFeedback"),
   statResetsLabel: document.getElementById("statResetsLabel"),
   statResetsVal: document.getElementById("statResetsVal"),
   statAvgLabel: document.getElementById("statAvgLabel"),
@@ -699,25 +701,45 @@ function spawnStickerBurst() {
   el.addEventListener("animationend", () => el.remove(), { once: true });
 }
 
-function flushThanks() {
+async function flushThanks() {
   const latest = state.stats.latest;
-  if (!latest || pendingThanksDelta <= 0) return;
-  const deltaToSend = pendingThanksDelta;
-  pendingThanksDelta = 0;
-
-  fetch("/api/v1/thanks", {
-    method: "POST",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ resetId: latest.id, delta: deltaToSend }),
-  })
-    .then((res) => (res.ok ? res.json() : null))
-    .then((data) => {
-      if (data && typeof data.thanksCount === "number") {
-        state.thanksCount = data.thanksCount + pendingThanksDelta;
-        renderAnimatedCount(state.thanksCount, false);
+  if (!latest || pendingThanksDelta <= 0 || thanksInFlight) return;
+  const deltaToSend = Math.min(pendingThanksDelta, 10);
+  pendingThanksDelta -= deltaToSend;
+  thanksInFlight = true;
+  try {
+    const res = await fetch("/api/v1/thanks", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ resetId: latest.id, delta: deltaToSend }),
+    });
+    if (!res.ok) {
+      state.thanksCount = Math.max(0, state.thanksCount - deltaToSend - pendingThanksDelta);
+      pendingThanksDelta = 0;
+      renderAnimatedCount(state.thanksCount, false);
+      els.thanksFeedback.textContent = res.status === 429 ? t().thanksRateLimited : t().thanksFailed;
+      els.thanksFeedback.hidden = false;
+      if (res.status === 429) {
+        els.thanksBtn.disabled = true;
+        const seconds = Math.min(3600, Math.max(1, Number(res.headers.get("Retry-After")) || 60));
+        setTimeout(() => { els.thanksBtn.disabled = false; els.thanksFeedback.hidden = true; }, seconds * 1000);
       }
-    })
-    .catch(() => {});
+      return;
+    }
+    const data = await res.json();
+    state.thanksCount = data.thanksCount + pendingThanksDelta;
+    renderAnimatedCount(state.thanksCount, false);
+    els.thanksFeedback.hidden = true;
+  } catch {
+    state.thanksCount = Math.max(0, state.thanksCount - deltaToSend - pendingThanksDelta);
+    pendingThanksDelta = 0;
+    renderAnimatedCount(state.thanksCount, false);
+    els.thanksFeedback.textContent = t().thanksFailed;
+    els.thanksFeedback.hidden = false;
+  } finally {
+    thanksInFlight = false;
+    if (pendingThanksDelta > 0) flushThanks();
+  }
 }
 
 function formatUtcShort(iso) {
@@ -1079,7 +1101,7 @@ els.mobileTzBtn.addEventListener("click", () => {
 // Crisp codex-resets.com-exact multi-click thanks interaction
 let pleadTimer = null;
 els.thanksBtn.addEventListener("click", () => {
-  if (!state.stats.latest) return;
+  if (!state.stats.latest || els.thanksBtn.disabled) return;
   state.thanksCount += 1;
   pendingThanksDelta += 1;
   renderAnimatedCount(state.thanksCount, true);
@@ -1093,7 +1115,7 @@ els.thanksBtn.addEventListener("click", () => {
   spawnStickerBurst();
 
   clearTimeout(thanksFlushTimer);
-  thanksFlushTimer = setTimeout(flushThanks, 260);
+  thanksFlushTimer = setTimeout(flushThanks, pendingThanksDelta >= 10 ? 0 : 260);
 });
 
 els.browserAlertBtn.addEventListener("click", async () => {
