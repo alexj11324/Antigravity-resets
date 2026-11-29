@@ -24,9 +24,9 @@ include seeded and abusive increments; do not present them as verified people.
 
 ## Alerts and investigation
 
-Cloudflare account monitors email the account owner when more than 30 external
-thanks requests occur in one minute, or when more than five external 5xx
-responses occur in one minute. They evaluate every minute and repeat at
+Cloudflare account monitors email the account owner when more than 100 external
+thanks requests occur in five minutes, or when more than five external 5xx
+responses occur in five minutes. They evaluate every five minutes and repeat at
 most hourly. The SQL queries explicitly select `requestSource = 'eyeball'` so
 internal Cache API misses are not misclassified as visitor errors. Analytics
 may be sampled and delayed. Workers Observability saved query **Antigravity
