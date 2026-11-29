@@ -611,8 +611,35 @@ async function handleApiRequestUncached(request, env) {
     const parsed = await readJsonBody(request);
     if (parsed.error) return json({ error: parsed.error }, parsed.status);
     const { resetId = null, delta = 1 } = parsed.data;
-    const clamped = Math.max(-1, Math.min(50, Math.trunc(Number(delta) || 1)));
-    const updated = await incrementThanks(env?.DB, resetId, clamped);
+    if (!Number.isInteger(delta) || delta < 1 || delta > 30) {
+      return json({ error: "Invalid reaction count" }, 400);
+    }
+    const ip = request.headers.get("CF-Connecting-IP");
+    if (!env?.DB || !ip) return json({ error: "Reaction service unavailable" }, 503);
+    const digest = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(ip));
+    const key = Array.from(new Uint8Array(digest), (v) => v.toString(16).padStart(2, "0")).join("");
+    const now = Math.floor(Date.now() / 1000);
+    // A single conditional upsert makes concurrent requests share the same limits.
+    const accepted = await env.DB.prepare(`
+      INSERT INTO thanks_rate_limits (client_key, minute_start, minute_count, hour_start, hour_count)
+      VALUES (?1, ?2, ?3, ?2, ?3)
+      ON CONFLICT(client_key) DO UPDATE SET
+        minute_start = CASE WHEN ?2 - minute_start >= 60 THEN ?2 ELSE minute_start END,
+        minute_count = CASE WHEN ?2 - minute_start >= 60 THEN ?3 ELSE minute_count + ?3 END,
+        hour_start = CASE WHEN ?2 - hour_start >= 3600 THEN ?2 ELSE hour_start END,
+        hour_count = CASE WHEN ?2 - hour_start >= 3600 THEN ?3 ELSE hour_count + ?3 END
+      WHERE (CASE WHEN ?2 - minute_start >= 60 THEN 0 ELSE minute_count END) + ?3 <= 30
+        AND (CASE WHEN ?2 - hour_start >= 3600 THEN 0 ELSE hour_count END) + ?3 <= 100
+      RETURNING client_key
+    `).bind(key, now, delta).first();
+    if (!accepted) {
+      const limits = await env.DB.prepare("SELECT minute_start, minute_count, hour_start, hour_count FROM thanks_rate_limits WHERE client_key = ?").bind(key).first();
+      const minuteWait = limits && now - limits.minute_start < 60 && limits.minute_count + delta > 30 ? limits.minute_start + 60 - now : 0;
+      const hourWait = limits && now - limits.hour_start < 3600 && limits.hour_count + delta > 100 ? limits.hour_start + 3600 - now : 0;
+      console.warn(JSON.stringify({ event: "thanks_rate_limited", delta }));
+      return json({ error: "Too many reactions" }, 429, { "Retry-After": String(Math.max(1, minuteWait, hourWait)) });
+    }
+    const updated = await incrementThanks(env.DB, resetId, delta);
     if (!updated) return json({ error: "Reset not found" }, 404);
     return json({ ok: true, ...updated });
   }

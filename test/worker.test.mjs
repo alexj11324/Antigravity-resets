@@ -362,7 +362,7 @@ test("Public API serves all 17 verified X status URLs and handles batched multi-
   const thanksRes = await worker.fetch(
     new Request("https://antigravity-resets.com/api/v1/thanks", {
       method: "POST",
-      headers: { "Content-Type": "application/json" },
+      headers: { "Content-Type": "application/json", "CF-Connecting-IP": "192.0.2.10" },
       body: JSON.stringify({ resetId: status.latest.id, delta: 5 }),
     }),
     env,
