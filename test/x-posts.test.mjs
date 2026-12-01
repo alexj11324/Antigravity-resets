@@ -38,7 +38,7 @@ async function record(db, { resets = [], watches = [] } = {}) {
 }
 
 function assertSignature(url, { method, headers, redirect }) {
-  assert.equal(redirect, "error");
+  assert.equal(redirect, "manual");
   const params = Object.fromEntries([...headers.Authorization.matchAll(/(oauth_\w+)="([^"]+)"/g)]
     .map(([, key, value]) => [key, decodeURIComponent(value)]));
   const { oauth_signature: signature, ...unsigned } = params;
