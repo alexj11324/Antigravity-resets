@@ -39,7 +39,8 @@ async function signedRequest(credentials, fetchImpl, method, path, payload, now)
     .map(([name, value]) => `${name}="${encode(value)}"`).join(", ");
   return fetchImpl(url, {
     method,
-    redirect: "error",
+    // Keep signed requests on this origin. Older Workers reject "error" before sending.
+    redirect: "manual",
     signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS),
     headers: payload
       ? { Authorization: authorization, "Content-Type": "application/json" }
