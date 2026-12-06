@@ -55,6 +55,14 @@ test("/index.html and trailing slashes collapse to one URL", async () => {
   assert.equal(b.headers.get("location"), `${SITE}/zh-CN`);
 });
 
+test("legacy document URLs permanently redirect to their canonical pages", async () => {
+  for (const path of ["/about", "/privacy", "/api-docs"]) {
+    const res = await worker.fetch(new Request(`${SITE}${path}.html?ref=old`), env, ctx);
+    assert.equal(res.status, 301, path);
+    assert.equal(res.headers.get("location"), `${SITE}${path}?ref=old`, path);
+  }
+});
+
 test("markdown mirror is served for every locale", async () => {
   for (const [path, lang] of [
     ["/index.md", "en"],

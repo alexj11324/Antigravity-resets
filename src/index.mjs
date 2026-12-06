@@ -128,6 +128,13 @@ const app = {
     if (pathname === "/index.html") {
       return Response.redirect(new URL("/", url.origin).toString(), redirectStatus(request));
     }
+    // The asset layer otherwise uses temporary redirects for these legacy URLs.
+    // Point old links permanently at the same canonical paths used by the sitemap.
+    if (["/about.html", "/privacy.html", "/api-docs.html"].includes(pathname)) {
+      const canonical = new URL(request.url);
+      canonical.pathname = pathname.slice(0, -5);
+      return Response.redirect(canonical.toString(), redirectStatus(request));
+    }
     if (pathname.length > 1 && pathname.endsWith("/")) {
       return Response.redirect(
         new URL(pathname.replace(/\/+$/, ""), url.origin).toString(),
