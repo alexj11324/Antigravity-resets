@@ -4,6 +4,7 @@
 
 import test from "node:test";
 import assert from "node:assert/strict";
+import { buildResetAnswer } from "../public/assets/live-answer.js";
 import { buildHeadHtml, renderAnnouncementsHtml, renderFaqHtml } from "../src/seo-html.mjs";
 import { buildAnnouncementsMarkdown } from "../src/seo-text.mjs";
 import { buildJsonLd, buildLiveAnswer } from "../src/seo-jsonld.mjs";
@@ -161,6 +162,49 @@ test("the live answer never says Yes for a reset outside today in UTC", () => {
   const todayData = sampleData();
   todayData.resets[0].timestamp = utcMidnight(0);
   assert.match(buildLiveAnswer(todayData, "en"), /^Yes\./);
+});
+
+test("the status answer changes at UTC midnight and uses the next reset in every locale", () => {
+  const previous = {
+    authorName: "First announcer",
+    authorHandle: "@first",
+    timestamp: "2026-12-05T23:58:00Z",
+  };
+  const current = {
+    authorName: "Next announcer",
+    authorHandle: "@next",
+    timestamp: "2026-12-06T00:01:00Z",
+  };
+  const beforeMidnight = new Date("2026-12-05T23:59:59Z");
+  const afterMidnight = new Date("2026-12-06T00:00:00Z");
+  const afterNextReset = new Date("2026-12-06T00:02:00Z");
+  const answers = {
+    en: [/^Yes\./, /^No reset today/],
+    "zh-CN": [/^是的。/, /尚未重置/],
+    "zh-TW": [/^是的。/, /尚未重置/],
+    ja: [/^はい。/, /まだリセットされていません/],
+    ko: [/^네\./, /아직 리셋되지 않았습니다/],
+  };
+
+  for (const lang of LANG_CODES) {
+    const [yes, no] = answers[lang];
+    const initial = { latest: previous, oldest: previous.timestamp, total: 1 };
+    assert.match(buildResetAnswer(initial, lang, beforeMidnight), yes, lang);
+    const afterRollover = buildResetAnswer(initial, lang, afterMidnight);
+    assert.match(afterRollover, no, lang);
+    assert.match(afterRollover, /23:58 UTC/, lang);
+
+    const next = { latest: current, oldest: previous.timestamp, total: 2 };
+    const afterUpdate = buildResetAnswer(next, lang, afterNextReset);
+    assert.match(afterUpdate, yes, lang);
+    assert.match(afterUpdate, /00:01 UTC.*@next|@next.*00:01 UTC/, lang);
+    assert.doesNotMatch(afterUpdate, /@first/, lang);
+    assert.equal(afterUpdate, buildLiveAnswer({
+      resets: [current, previous],
+      stats: { latest: current, total: 2 },
+      generatedAt: afterNextReset.toISOString(),
+    }, lang));
+  }
 });
 
 test("the organization entity never claims the tracked account", () => {
