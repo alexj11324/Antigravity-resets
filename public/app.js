@@ -6,6 +6,7 @@ import {
   WEEKDAYS_SHORT,
   detectLocale,
 } from "/assets/i18n.js";
+import { buildResetAnswer } from "/assets/live-answer.js";
 
 const OFFICIAL_ACCOUNTS = {
   leadHandle: "@_mohansolo",
@@ -41,7 +42,7 @@ const state = {
   theme: localStorage.getItem("ag_theme") || "light",
   tzMode: localStorage.getItem("ag_tz_mode") || "local",
   showAll: false,
-  resets: [],
+  resets: null,
   upcomingReset: null,
   stats: {
     latest: null,
@@ -101,6 +102,7 @@ const els = {
   particleLayer: document.getElementById("particleLayer"),
   latestKicker: document.getElementById("latestKicker"),
   latestRelative: document.getElementById("latestRelative"),
+  liveAnswer: document.getElementById("liveAnswer"),
   resetTypeBtn: document.getElementById("resetTypeBtn"),
   resetTypeTip: document.getElementById("resetTypeTip"),
   latestExact: document.getElementById("latestExact"),
@@ -385,6 +387,7 @@ function hideCellTooltip() {
 }
 
 function renderHeatmap() {
+  if (!state.resets) return;
   const c = t();
   const weeks = buildHeatmapWeeks(state.resets);
   const months = MONTHS_SHORT[state.locale] || MONTHS_SHORT.en;
@@ -475,6 +478,7 @@ function renderHeatmap() {
 }
 
 function renderAnnouncements() {
+  if (!state.resets) return;
   const c = t();
   const visible = state.showAll ? state.resets : state.resets.slice(0, 3);
   els.announcementsList.innerHTML = "";
@@ -572,6 +576,7 @@ function renderAnnouncements() {
 
 function renderFaq() {
   const c = t();
+  const liveAnswer = els.liveAnswer.textContent;
   els.faqList.innerHTML = "";
   c.faqs.forEach((item, idx) => {
     const isOpen = state.openFaqIdx === idx;
@@ -597,7 +602,7 @@ function renderFaq() {
     bodyInner.className = "faq-body-inner";
     const ans = document.createElement("p");
     ans.className = "faq-answer";
-    ans.textContent = item.a;
+    ans.textContent = idx === 0 ? liveAnswer || item.a : item.a;
     bodyInner.appendChild(ans);
     body.appendChild(bodyInner);
 
@@ -609,6 +614,20 @@ function renderFaq() {
     wrap.append(btn, body);
     els.faqList.appendChild(wrap);
   });
+}
+
+function updateLiveAnswer(answer) {
+  els.liveAnswer.textContent = answer;
+  const schema = document.querySelector('script[type="application/ld+json"]');
+  if (!schema) return;
+
+  const data = JSON.parse(schema.textContent);
+  const faq = data["@graph"]?.find((item) => item["@type"] === "FAQPage");
+  const firstAnswer = faq?.mainEntity?.[0]?.acceptedAnswer;
+  if (firstAnswer) {
+    firstAnswer.text = answer;
+    schema.textContent = JSON.stringify(data);
+  }
 }
 
 function renderFeedbackMessages() {
@@ -883,6 +902,11 @@ function render() {
   } else {
     els.resetTypeBtn.textContent = c.typeRegular;
     els.resetTypeTip.textContent = c.typeRegularTip;
+    if (state.hasLiveData) {
+      els.latestRelative.textContent = "—";
+      els.latestExact.textContent = "";
+      els.latestExact.removeAttribute("datetime");
+    }
   }
 
   els.thanksLabel.textContent = c.thanksBtn;
@@ -937,22 +961,25 @@ function render() {
 
 let lastKnownLatestId = null;
 
-async function fetchLiveData() {
-  const [statusRes, resetsRes] = await Promise.all([
-    fetch("/api/v1/status", { headers: { Accept: "application/json" } }),
-    fetch("/api/v1/resets", { headers: { Accept: "application/json" } }),
-  ]);
-
-  if (!statusRes.ok || !resetsRes.ok) {
+async function fetchLiveStatus() {
+  const statusRes = await fetch("/api/v1/status", { headers: { Accept: "application/json" } });
+  if (!statusRes.ok) {
     throw new Error("Failed to load live reset data");
   }
 
   const statusData = await statusRes.json();
-  const resetsData = await resetsRes.json();
+  if (!statusData || typeof statusData !== "object" || !("latest" in statusData)) {
+    throw new Error("Invalid live reset status");
+  }
 
-  state.resets = Array.isArray(resetsData.resets) ? resetsData.resets : [];
+  const nextLatest = statusData.latest;
+  const oldest = state.resets?.at(-1)?.timestamp ?? els.liveAnswer.dataset.oldestReset;
+  const totalResets = statusData.stats?.totalResets ?? state.resets?.length ?? 0;
+  const liveAnswer = buildResetAnswer(
+    { latest: nextLatest, oldest, total: totalResets },
+    state.locale,
+  );
   state.upcomingReset = statusData.upcomingReset || null;
-  const nextLatest = statusData.latest || state.resets[0] || null;
   if (
     lastKnownLatestId &&
     nextLatest?.id &&
@@ -982,14 +1009,27 @@ async function fetchLiveData() {
 
   state.stats = {
     latest: nextLatest,
-    totalResets: statusData.stats?.totalResets ?? state.resets.length,
+    totalResets,
     avgIntervalDays: statusData.stats?.avgIntervalDays ?? 0,
     longestWaitDays: statusData.stats?.longestWaitDays ?? 0,
   };
   state.thanksCount =
     (statusData.thanksCount ?? state.stats.latest?.thanksCount ?? 0) + pendingThanksDelta;
   state.hasLiveData = true;
+  updateLiveAnswer(liveAnswer);
   render();
+}
+
+async function fetchResetHistory() {
+  const response = await fetch("/api/v1/resets", { headers: { Accept: "application/json" } });
+  if (!response.ok) return;
+
+  const data = await response.json();
+  if (!Array.isArray(data.resets)) return;
+
+  state.resets = data.resets;
+  renderHeatmap();
+  renderAnnouncements();
 }
 
 async function pingPresence() {
@@ -1182,7 +1222,8 @@ window.addEventListener("scroll", hideCellTooltip, { passive: true });
 
 applyTheme();
 pingPresence();
-fetchLiveData().catch(() => render());
+fetchLiveStatus().catch(() => render());
+fetchResetHistory().catch(() => {});
 
 setInterval(() => {
   if (state.stats.latest) {
@@ -1191,7 +1232,8 @@ setInterval(() => {
 }, 30000);
 
 setInterval(() => {
-  fetchLiveData().catch(() => {});
+  fetchLiveStatus().catch(() => {});
+  fetchResetHistory().catch(() => {});
   pingPresence();
 }, 60000);
 

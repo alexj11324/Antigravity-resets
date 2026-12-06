@@ -301,6 +301,7 @@ export async function handleHtmlRequest(request, env, lang) {
       element(el) {
         // The same sentence feeds the FAQ, the JSON-LD and the Markdown mirror;
         // rendering it in the hero is what makes it quotable from the page.
+        if (data.resets.length) el.setAttribute("data-oldest-reset", data.resets.at(-1).timestamp);
         el.setInnerContent(buildLiveAnswer(data, lang));
       },
     })

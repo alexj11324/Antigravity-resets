@@ -119,15 +119,15 @@ export const COPY = {
     faqs: [
       {
         q: "Did Antigravity reset today?",
-        a: "Check the top status card for the most recent verified reset. On Nov 26, 2026 (07:19 UTC / Nov 25 11:19 PM PT), Varun Mohan announced a Thanksgiving Gemini quota reset for all Antigravity users. Because resets propagate across regions over a few minutes, verify your live meter inside the IDE or CLI.",
+        a: "Check the status card for the most recent verified reset. Check Settings > Models or run /usage in the Antigravity CLI for your own quota.",
       },
       {
         q: "Are banked resets coming to Antigravity?",
-        a: "Yes. Varun Mohan confirmed on Nov 23, 2026 that banked resets are in the works, and engineers on the Antigravity team are actively building the feature now. As soon as banked resets launch, this tracker and heatmap will distinguish regular resets from claimable banked resets automatically.",
+        a: "Varun Mohan confirmed on Nov 23, 2026 that banked resets were in development. The Antigravity team has not announced a release date.",
       },
       {
-        q: "What is the difference between a regular reset and my normal 5-hour window?",
-        a: "Paid Google AI Pro and Ultra plans refresh automatically on a rolling 5-hour cycle, governed by a weekly quota cap. A regular reset tracked here is an extra, unscheduled refill pushed by the Antigravity team (for holidays, model launches, or cache upgrades) that clears active limits early.",
+        q: "How often does Antigravity quota refresh by plan?",
+        a: "Free and Google AI Plus quotas refresh weekly. Paid Google AI Pro and Google AI Ultra get five-hour refreshes and have weekly limits. Standard Google AI Pro trials have different quotas. An official reset tracked here is an extra refill announced by the Antigravity team.",
       },
       {
         q: "Why does my weekly cap still lock me out after 5 hours?",
@@ -227,15 +227,15 @@ export const COPY = {
     faqs: [
       {
         q: "今天 Antigravity 重置配额了吗？",
-        a: "查看顶部主状态卡即可看到最近一次官方重置。太平洋时间 11 月 25 日 23:19（UTC 11 月 26 日 07:19），Varun Mohan 宣布为全体用户发放感恩节 Gemini 配额重置。由于各区域生效存在几分钟延迟，建议同时在 IDE 或 CLI 中确认个人余量。",
+        a: "在顶部状态卡查看最近一次已核实的重置。打开 Settings > Models，或在 Antigravity CLI 中运行 /usage，即可查看个人配额。",
       },
       {
         q: "Antigravity 会有 Banked Reset（留存重置）吗？",
-        a: "很快就会有。Varun Mohan 已在 2026 年 11 月 23 日确认 Banked Resets 正在推进，Antigravity 团队的工程师也正在积极开发中。功能一上线，本站日历和双模型识别都会自动区分常规重置与可留存领取的 Banked Reset。",
+        a: "Varun Mohan 于 2026 年 11 月 23 日确认，Banked Reset（留存重置）正在开发。Antigravity 团队尚未公布上线日期。",
       },
       {
-        q: "这里记录的重置和常规 5 小时滚动刷新有什么区别？",
-        a: "Google AI Pro 和 Ultra 付费订阅自带每 5 小时自动补充的滚动窗口，其上还有每周总配额上限。本站记录的是 Antigravity 团队在节日、新模型发布或缓存修复时额外推送的计划外重置，能提前清零当前消耗。",
+        q: "Antigravity 各套餐的配额多久刷新一次？",
+        a: "免费版和 Google AI Plus 的配额每周刷新。付费 Google AI Pro 和 Google AI Ultra 的配额每 5 小时刷新，同时受每周上限约束。普通 Google AI Pro 试用的配额规则不同。本站追踪的是 Antigravity 团队宣布的额外重置。",
       },
       {
         q: "为什么 5 小时到了，我的配额还是被锁住？",
@@ -339,11 +339,11 @@ export const COPY = {
       },
       {
         q: "Antigravity 會有 Banked Reset（留存重置）嗎？",
-        a: "即將推出。Varun Mohan 與 Antigravity 團隊工程師已確認正在開發 Banked Resets，上線後本站將自動支援區分展示。",
+        a: "Varun Mohan 於 2026 年 11 月 23 日確認，Banked Reset（留存重置）正在開發。Antigravity 團隊尚未公布上線日期。",
       },
       {
-        q: "官方額外重置與一般 5 小時滾動刷新有何不同？",
-        a: "Google AI Pro 與 Ultra 方案每 5 小時自動補充配額，上方另有每週總上限。官方重置則是團隊在節日或大型更新時額外推送的刷新。",
+        q: "Antigravity 各方案的配額多久更新一次？",
+        a: "免費版和 Google AI Plus 的配額每週更新。付費 Google AI Pro 和 Google AI Ultra 的配額每 5 小時更新，並有每週上限。一般 Google AI Pro 試用的配額規則不同。本站追蹤的是 Antigravity 團隊宣布的額外重置。",
       },
       {
         q: "為什麼 5 小時到了依然受限？",
@@ -447,11 +447,11 @@ export const COPY = {
       },
       {
         q: "Antigravity に Banked resets は登場しますか？",
-        a: "はい。11 月 23 日に Varun Mohan が開発中であることを認めており、チームエンジニアも実装を進めています。公開され次第、本トラッカーでも自動判別します。",
+        a: "Varun Mohan は 2026 年 11 月 23 日に Banked resets が開発中であることを明らかにしました。Antigravity チームは公開日を発表していません。",
       },
       {
-        q: "通常の 5 時間リセットと公式リセットの違いは？",
-        a: "有料プランは 5 時間ごとに自動回復しますが週間上限があります。公式リセットは祝日や大型展開時に運営が配布する追加リセットです。",
+        q: "Antigravity のクォータはプランごとにいつ更新されますか？",
+        a: "無料プランと Google AI Plus は毎週更新されます。有料の Google AI Pro と Google AI Ultra は 5 時間ごとに更新され、週間上限があります。通常の Google AI Pro トライアルではクォータの条件が異なります。このサイトでは Antigravity チームが告知する追加リセットを記録しています。",
       },
       {
         q: "5 時間経っても制限が解除されないのはなぜですか？",
@@ -555,11 +555,11 @@ export const COPY = {
       },
       {
         q: "Antigravity에도 Banked resets가 나오나요?",
-        a: "네, 11월 23일 Varun Mohan과 Antigravity 팀 엔지니어들이 개발 중임을 확인했습니다. 출시되면 이 트래커와 히트맵에서 일반 리셋과 적립 리셋을 자동으로 구분해 표시합니다.",
+        a: "Varun Mohan은 2026년 11월 23일에 적립 리셋(Banked resets)을 개발 중이라고 밝혔습니다. Antigravity 팀은 출시일을 발표하지 않았습니다.",
       },
       {
-        q: "일반 리셋과 기본 5시간 주기의 차이는 무엇인가요?",
-        a: "유료 플랜은 5시간마다 자동 충전되며 주간 상한이 존재합니다. 여기 기록된 리셋은 기념일이나 대규모 배포 시 팀이 별도로 배포하는 추가 초기화입니다.",
+        q: "Antigravity 할당량은 요금제별로 얼마나 자주 갱신되나요?",
+        a: "무료 요금제와 Google AI Plus의 할당량은 매주 갱신됩니다. 유료 Google AI Pro와 Google AI Ultra의 할당량은 5시간마다 갱신되며 주간 한도가 있습니다. 일반 Google AI Pro 체험판의 할당량 조건은 다릅니다. 이 사이트는 Antigravity 팀이 발표하는 추가 리셋을 기록합니다.",
       },
       {
         q: "5시간이 지났는데도 계속 제한이 걸려 있는 이유는?",

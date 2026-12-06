@@ -1,7 +1,8 @@
 // Structured data for the tracker. Kept separate from the HTML rewriter so the
 // schema graph can be unit-tested and reused by the Markdown surface.
 
-import { copyFor, formatExact, formatRelative, jsonForScript, originalPostText, pageMeta, SITE_NAME, SITE_ORIGIN } from "./seo-data.mjs";
+import { buildResetAnswer } from "../public/assets/live-answer.js";
+import { copyFor, jsonForScript, originalPostText, pageMeta, SITE_NAME, SITE_ORIGIN } from "./seo-data.mjs";
 
 const DEVELOPER_ORGANIZATION = Object.freeze({
   name: SITE_NAME,
@@ -43,28 +44,13 @@ export function buildOrganizationNode() {
  * @param {string} lang
  */
 export function buildLiveAnswer(data, lang) {
-  const meta = pageMeta(lang);
-  const latest = data?.stats?.latest;
-  if (!latest) return meta.noResetYet;
-
   const resets = Array.isArray(data?.resets) ? data.resets : [];
-  const oldest = resets.length > 0 ? resets[resets.length - 1].timestamp : latest.timestamp;
-  const now = new Date();
-  // "Today" is UTC, stated explicitly, because the answer is copied into FAQ
-  // markup, llms.txt and Markdown where a reader cannot see the timezone.
-  const sameDay =
-    new Date(latest.timestamp).toISOString().slice(0, 10) ===
-    now.toISOString().slice(0, 10);
-
-  return meta.liveAnswer({
-    sameDay,
-    author: `${latest.authorName || "The Antigravity team"} (${latest.authorHandle})`,
-    when: formatRelative(latest.timestamp, lang),
-    exact: formatExact(latest.timestamp, lang),
-    total: Number(data?.stats?.total ?? resets.length ?? 0),
-    since: formatExact(oldest, lang),
-    asOf: now.toISOString().replace(/\.\d{3}Z$/, "Z"),
-  });
+  const latest = data?.stats?.latest;
+  return buildResetAnswer(
+    { latest, oldest: resets.at(-1)?.timestamp ?? latest?.timestamp, total: data?.stats?.total ?? resets.length },
+    lang,
+    data?.generatedAt ? new Date(data.generatedAt) : undefined,
+  );
 }
 
 /**
