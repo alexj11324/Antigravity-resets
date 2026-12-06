@@ -3,11 +3,16 @@
 // each language is independently indexable, which a client-side toggle is not.
 
 import { copyFor, escapeHtml, jsonForScript, langUrl, SITE_ORIGIN, SITE_NAME } from "./seo-data.mjs";
+import { HISTORY_PATH } from "./history.mjs";
 import { buildOrganizationNode } from "./seo-jsonld.mjs";
+import { OFFICIAL_ACCOUNTS } from "./seed-data.mjs";
 
 // Bumped when the guide copy below changes. Kept next to the copy so a content
 // edit and its schema date are one diff.
-const GUIDE_MODIFIED = "2026-11-26";
+const GUIDE_MODIFIED = "2026-12-06";
+
+const PLANS_URL = "https://antigravity.google/docs/plans/#baseline-quota";
+const CLI_USAGE_URL = "https://antigravity.google/docs/cli/commands/usage/";
 
 const OG_LOCALE = { en: "en_US", "zh-CN": "zh_CN", "zh-TW": "zh_TW", ja: "ja_JP", ko: "ko_KR" };
 
@@ -23,55 +28,55 @@ const COPY = {
   en: {
     title: "How Antigravity quota and resets actually work",
     description:
-      "A plain explanation of the Antigravity 5-hour window, the weekly cap, what an official reset is, and what this tracker does and does not track.",
+      "See when Google Antigravity quota refreshes by plan, how weekly limits work, and which official reset announcements this tracker records.",
     intro:
-      "Antigravity does not expose a single countdown. Your remaining capacity comes from two overlapping clocks and, occasionally, from a manual push by the team. This page explains each piece so the numbers on the tracker make sense.",
+      "How often your Antigravity quota refreshes depends on your Google AI plan. The Antigravity team also announces extra quota resets from time to time. This guide explains both so you can interpret the tracker and check your own quota.",
     quickAnswer:
-      "Antigravity quota is not one countdown. A rolling five-hour window refills automatically, a weekly cap can pause those refills, and an official reset is an unscheduled extra refill the Antigravity team announces on X. This tracker records only those announcements, never the automatic refreshes.",
+      "For personal Google Accounts, Google AI Ultra quota refreshes every five hours. Paid Google AI Pro quota refreshes every five hours until the weekly limit is reached. Free and Google AI Plus get a weekly refresh. This tracker records extra quota resets announced by the Antigravity team on X.",
     sections: [
       {
-        h: "The 5-hour rolling window",
-        p: "Paid Google AI Pro and Ultra plans refresh automatically on a rolling cycle of about five hours. Older usage ages out of the window and capacity returns, which is why the meter moves without anyone announcing anything. This automatic refresh is not what the tracker records: it happens on its own, every day, for every account.",
+        h: "Quota refreshes by plan",
+        p: "For personal Google Accounts, Google documents a five-hour refresh for Google AI Ultra and for paid Google AI Pro. Eligible premium device trials receive the paid Pro quota. Standard free and promotional Pro trials have lower entitlements. Free accounts and Google AI Plus get a weekly refresh.",
+        source: { label: "Google Antigravity plans", url: PLANS_URL },
       },
       {
-        h: "The weekly cap above it",
-        p: "The rolling window sits underneath a broader weekly limit. Heavy multi-agent sessions can exhaust that weekly allowance early, and once it is gone the normal five-hour refreshes pause until the weekly timer rolls over or Google pushes an extra reset. If your meter has stopped moving, this is usually why.",
+        h: "Weekly usage limits",
+        p: "Free and Google AI Plus plans have a weekly usage limit. Paid Pro and Ultra have higher weekly limits. On paid Pro, the five-hour refresh applies until you reach the weekly limit. Google says that more complex agent tasks can consume more quota.",
       },
       {
         h: "What an official reset is",
-        p: "Every so often the Antigravity team grants an unscheduled refill: for a holiday, a model launch, an incident, or simply goodwill. Varun Mohan and the Antigravity team announce these on X first. The tracker records only these announcements: verified posts from the official accounts, with the original link, timestamp, and affected models.",
+        p: "This tracker calls a broad, extra quota reset an official reset when it is announced by an Antigravity team account on X. Each verified entry includes the original post, its timestamp, and the affected models when known.",
       },
       {
         h: "Banked resets",
-        p: "A banked reset is a credit you save and redeem later rather than an immediate refill. Because it changes what your meter shows, the tracker labels it separately from a regular reset instead of treating both as the same event.",
+        p: "On November 23, 2026, Varun Mohan said the team was working on banked resets. The idea is to save a reset for later. That post leaves the claim process open. The tracker marks a drop as banked when the team confirms that a claimable reset is available.",
+        source: { label: "Varun Mohan’s announcement on X", url: OFFICIAL_ACCOUNTS.bankedRefUrl },
       },
       {
         h: "Checking your own remaining quota",
-        p: "Open the Antigravity CLI and run /usage or /quota for the interactive panel, or open Settings then Models inside the IDE. This tracker never touches your Google account: it reads public X posts only, so it can tell you what was announced but not what your personal meter says.",
+        p: "In the Antigravity app, open Settings to view baseline quota by model. In the CLI, run /usage or /quota to open the Models & Quota panel.",
+        source: { label: "Google’s CLI quota guide", url: CLI_USAGE_URL },
       },
       {
-        h: "How this tracker decides what counts",
-        p: "A post is accepted only when an official account announces a broad reset that is live or explicitly scheduled. Teasers, polls, retrospectives, quota increases without a reset, routine explanations of the five-hour window, and one-on-one support replies are all rejected. Disagreements between the automated checks are escalated to a second model and then to a human.",
+        h: "How the tracker verifies an announcement",
+        p: "The tracker checks the official account, the post, and any surrounding context. It can show a scheduled reset as expected and a hint as possible. Those entries stay out of the confirmed archive until a live reset is verified. Ambiguous candidates can be sent for further review.",
       },
       {
         h: "A worked example",
-        p: "Suppose you exhaust the five-hour window at 09:00. Capacity returns gradually as that usage ages out, roughly five hours later, with no announcement and nothing to track. If the weekly cap is also exhausted, those automatic refills pause and the meter stays flat until the weekly timer rolls over. An official reset is the only event that changes that picture out of schedule, which is why the tracker records it and nothing else.",
+        p: "If you are on paid Pro and have reached your weekly limit, check your own quota panel for the current status. The fact that five hours have passed does not mean you have quota available again. A verified extra reset announcement will appear in the tracker with the original post and its scope.",
       },
       {
-        h: "What does not count as a reset",
-        p: "A teaser, a poll asking whether you want a reset, a retrospective about a past reset, a quota increase that raises the ceiling without refilling usage, a routine explanation of the five-hour window, and a one-to-one support reply are all rejected. So is every automatic five-hour refresh, even though your meter moves. The only test is whether an official account announced an out-of-schedule refill that applies broadly.",
+        h: "What counts toward the archive",
+        p: "The confirmed archive records broad resets that official Antigravity accounts report as live. A routine five-hour or weekly refresh is part of your plan. A poll, a teaser, a change to the quota ceiling, or a reply about one user’s account does not establish that a broad reset happened.",
+        source: { label: "Browse confirmed resets", url: `${SITE_ORIGIN}${HISTORY_PATH.en}` },
       },
       {
         h: "How the statistics are computed",
         p: "Average interval is the mean number of days between consecutive confirmed announcements, not between your personal refills. Longest wait is the largest gap on record. Both are computed from the verified archive only: rejected candidates and automatic refreshes never enter the calculation, so the numbers describe how often the team grants extra capacity, not how often your meter moves.",
       },
       {
-        h: "Why your personal meter is not shown",
-        p: "The tracker never asks for your Google account, so it cannot read your remaining quota. That is a deliberate limit: an alert service that could see your usage would need access it does not need. Use /usage or /quota in the CLI, or Settings then Models in the IDE, for the number that applies to you.",
-      },
-      {
-        h: "Why resets are announced on X first",
-        p: "Official resets are announced on X before anywhere else. That is the channel the Antigravity team actually uses, so it is also the fastest public signal available: the tracker reads those posts directly rather than waiting for documentation, release notes, or forum threads to catch up. When a post is ambiguous, the tracker waits for the follow-up instead of guessing.",
+        h: "Why your personal quota is not shown",
+        p: "This tracker uses public X posts and does not connect to your Google account. The quota panel in Antigravity is where you can see your account’s remaining usage.",
       },
     ],
     back: "Back to the live tracker",
@@ -79,55 +84,55 @@ const COPY = {
   "zh-CN": {
     title: "Antigravity 配额与重置机制说明",
     description:
-      "讲清楚 Antigravity 的 5 小时滚动窗口、周上限、什么是官方重置，以及这个追踪器记录什么、不记录什么。",
+      "了解各 Google Antigravity 套餐的配额刷新周期、每周用量上限，以及本追踪器记录的官方重置公告。",
     intro:
-      "Antigravity 并没有一个统一的倒计时。你的剩余额度由两个重叠的时钟决定，偶尔还会因为团队的额外推送而变化。本页把每一部分拆开说明，这样追踪器上的数字才说得通。",
+      "Antigravity 的配额刷新周期取决于你的 Google AI 套餐。Antigravity 团队也会偶尔宣布额外重置。本指南说明这两种情况，并介绍如何查看自己的配额。",
     quickAnswer:
-      "Antigravity 的额度不是一个倒计时：约 5 小时的滚动窗口会自动恢复，之上的周上限可能让恢复暂停，而官方重置是团队在 X 上额外公布的、计划外的补充。本追踪器只记录这类公告，不记录每天自动发生的刷新。",
+      "对于个人 Google 账号，Google AI Ultra 配额每 5 小时刷新一次。付费 Google AI Pro 也是每 5 小时刷新一次，直到达到每周上限。免费账号和 Google AI Plus 每周刷新一次。本追踪器记录 Antigravity 团队在 X 上宣布的额外配额重置。",
     sections: [
       {
-        h: "5 小时滚动窗口",
-        p: "付费的 Google AI Pro 与 Ultra 套餐按约 5 小时的滚动周期自动刷新。较早的使用量会滑出窗口，额度随之恢复，所以额度条会在没有任何公告的情况下自己上涨。这个自动刷新不是追踪器记录的内容：它每天、每个账号都会自然发生。",
+        h: "各套餐的配额刷新周期",
+        p: "对于个人 Google 账号，Google 说明 Google AI Ultra 和付费 Google AI Pro 的配额每 5 小时刷新一次。符合条件的高端设备附赠试用享受付费 Pro 配额。普通免费试用和促销版 Pro 试用的配额较低。免费账号和 Google AI Plus 每周刷新一次。",
+        source: { label: "Google Antigravity 官方套餐说明", url: PLANS_URL },
       },
       {
-        h: "之上还有周上限",
-        p: "5 小时滚动窗口是建立在一个更宽的周额度之下的。高强度的多 agent 会话可能提前用光周额度，一旦耗尽，常规的 5 小时刷新会暂停，直到周计时器重置或 Google 额外推送一次重置。如果你的额度条长时间不动，通常就是这个原因。",
+        h: "每周用量上限",
+        p: "免费账号和 Google AI Plus 有每周用量上限。付费 Pro 和 Ultra 的每周上限更高。付费 Pro 达到每周上限后，5 小时刷新停止。Google 说明，更复杂的智能体任务可能消耗更多配额。",
       },
       {
         h: "什么算官方重置",
-        p: "Antigravity 团队偶尔会额外推送一次计划外的重置：节日、模型发布、故障补偿，或者单纯是善意。Varun Mohan 与 Antigravity 团队会先在 X 上公布。追踪器只记录这类公告：来自官方账号的已核实发帖，附带原帖链接、时间和受影响的模型。",
+        p: "Antigravity 团队账号在 X 上宣布的、面向广泛用户的额外配额重置，就是本追踪器所说的官方重置。每条已核实的记录都附有原帖、发布时间，以及已知的受影响模型。",
       },
       {
-        h: "banked 重置",
-        p: "banked 重置是一份可以存起来、之后再兑换的额度，而不是立即到账的补充。由于它改变的是你额度条上的数字，追踪器会把它与常规重置分开标注，而不是把两者当成同一件事。",
+        h: "可留待以后领取的重置（banked reset）",
+        p: "2026 年 11 月 23 日，Varun Mohan 表示团队正在开发 banked reset。这个名称指的是先保留一次重置，留待日后使用。那条帖子没有说明领取方式。团队确认已有可领取的重置时，追踪器会将其标为 banked。",
+        source: { label: "Varun Mohan 在 X 上的说明", url: OFFICIAL_ACCOUNTS.bankedRefUrl },
       },
       {
-        h: "如何查看自己的剩余额度",
-        p: "打开 Antigravity CLI 运行 /usage 或 /quota 查看交互面板，或在 IDE 中打开 Settings 里的 Models。本追踪器从不接触你的 Google 账号：它只读取公开的 X 发帖，所以它能告诉你官方公布了什么，但看不到你个人的额度条。",
+        h: "如何查看自己的剩余配额",
+        p: "在 Antigravity 应用中打开设置，可以按模型查看基础配额。在 CLI 中运行 /usage 或 /quota，可以打开 Models & Quota 面板。",
+        source: { label: "Google 官方 CLI 配额指南", url: CLI_USAGE_URL },
       },
       {
-        h: "追踪器如何判定",
-        p: "只有官方账号宣布的、已经生效或明确排期的全局重置才会被接受。预告、投票、回顾、只提高额度上限而不重置用量、对 5 小时窗口的常规解释、以及一对一客服回复，都会被拒绝。自动判定出现分歧时，会升级到第二个模型，再交给人工复核。",
+        h: "追踪器如何核实公告",
+        p: "追踪器会检查发帖账号、原帖和上下文。明确排期的重置可标为预计发生，暗示可标为可能发生。只有核实重置已生效后，才会收入已确认档案。不明确的帖子可能需要复核。",
       },
       {
         h: "一个具体例子",
-        p: "假设你在 09:00 用完 5 小时窗口的额度。随着这批用量在约 5 小时后滑出窗口，额度会逐步恢复，过程中没有任何公告，也没有什么可追踪的。如果周上限也已耗尽，这些自动恢复会暂停，额度条会一直不动，直到周计时器重置。官方重置是唯一能让这个局面提前改变的额外事件，所以追踪器只记录它。",
+        p: "如果你使用付费 Pro 并已达到每周上限，请在自己的配额面板查看当前状态。即使已经过去 5 小时，配额也未必已经恢复。追踪器会为已核实的额外重置附上原帖，并注明适用范围。",
       },
       {
-        h: "什么不算重置",
-        p: "预告、询问是否想要重置的投票、对过去重置的回顾、只提高上限而不补充用量的额度上调、对 5 小时窗口的常规解释、以及一对一客服回复，都会被拒绝。每一次自动的 5 小时刷新也一样，即使你的额度条确实动了。判断标准只有一条：是否有官方账号宣布了一次适用于广泛用户的、计划外的补充。",
+        h: "哪些事件会进入已确认档案",
+        p: "已确认档案收录官方账号已宣布生效、面向广泛用户的重置。常规的 5 小时或每周刷新属于套餐本身。投票、预告、配额上限调整和针对单个账号的回复，都不能证明已发生面向广泛用户的重置。",
+        source: { label: "查看已确认的重置历史", url: `${SITE_ORIGIN}${HISTORY_PATH["zh-CN"]}` },
       },
       {
         h: "统计口径",
         p: "平均间隔是相邻两次已确认公告之间的平均天数，不是你自己额度恢复的间隔。最长等待是记录中最大的空档。两者都只基于已核实的档案计算：被拒绝的候选和自动刷新从不进入计算，所以这些数字描述的是团队额外发放额度的频率，而不是你的额度条多久动一次。",
       },
       {
-        h: "为什么不显示你的个人额度",
-        p: "追踪器从不索取你的 Google 账号，因此无法读取你的剩余额度。这是刻意的限制：一个能看到你用量的提醒服务，需要它本不需要的权限。要看属于你的数字，请在 CLI 里运行 /usage 或 /quota，或在 IDE 中打开 Settings 里的 Models。",
-      },
-      {
-        h: "为什么重置总是先出现在 X 上",
-        p: "官方重置总是先公布在 X 上。这是 Antigravity 团队实际使用的渠道，因此也是最快的公开信号：追踪器直接读取这些帖子，而不是等文档、发布说明或论坛帖子跟上。当一条帖子含义不明时，追踪器会等后续说明，而不是猜。",
+        h: "为什么不显示你的个人配额",
+        p: "本追踪器使用公开的 X 帖文，无法连接你的 Google 账号。请在 Antigravity 的配额面板查看个人剩余配额。",
       },
     ],
     back: "返回实时追踪页",
@@ -135,55 +140,55 @@ const COPY = {
   "zh-TW": {
     title: "Antigravity 配額與重置機制說明",
     description:
-      "講清楚 Antigravity 的 5 小時滾動視窗、週上限、什麼是官方重置，以及這個追蹤器記錄什麼、不記錄什麼。",
+      "了解各 Google Antigravity 方案的配額更新週期、每週用量上限，以及本追蹤器記錄的官方重置公告。",
     intro:
-      "Antigravity 並沒有一個統一的倒數計時。你的剩餘額度由兩個重疊的時鐘決定，偶爾還會因為團隊的額外推送而改變。本頁把每一部分拆開說明，這樣追蹤器上的數字才說得通。",
+      "Antigravity 的配額更新週期取決於你的 Google AI 方案。Antigravity 團隊也會偶爾宣布額外重置。本指南說明這兩種情況，並介紹如何查看自己的配額。",
     quickAnswer:
-      "Antigravity 的額度不是一個倒數計時：約 5 小時的滾動視窗會自動恢復，之上的週上限可能讓恢復暫停，而官方重置是團隊在 X 上額外公布的、計畫外的補充。本追蹤器只記錄這類公告，不記錄每天自動發生的重新整理。",
+      "對於個人 Google 帳號，Google AI Ultra 配額每 5 小時更新一次。付費 Google AI Pro 也是每 5 小時更新一次，直到達到每週上限。免費帳號和 Google AI Plus 每週更新一次。本追蹤器記錄 Antigravity 團隊在 X 上宣布的額外配額重置。",
     sections: [
       {
-        h: "5 小時滾動視窗",
-        p: "付費的 Google AI Pro 與 Ultra 方案按約 5 小時的滾動週期自動刷新。較早的使用量會滑出視窗，額度隨之恢復，所以額度條會在沒有任何公告的情況下自己上升。這個自動刷新不是追蹤器記錄的內容：它每天、每個帳號都會自然發生。",
+        h: "各方案的配額更新週期",
+        p: "對於個人 Google 帳號，Google 說明 Google AI Ultra 和付費 Google AI Pro 的配額每 5 小時更新一次。符合資格的高階裝置隨附試用享有付費 Pro 配額。一般免費和促銷版 Pro 試用的配額較低。免費帳號和 Google AI Plus 每週更新一次。",
+        source: { label: "Google Antigravity 官方方案說明", url: PLANS_URL },
       },
       {
-        h: "之上還有週上限",
-        p: "5 小時滾動視窗建立在一個更寬的週額度之下。高強度的多 agent 工作階段可能提前用光週額度，一旦耗盡，常規的 5 小時刷新會暫停，直到週計時器重置或 Google 額外推送一次重置。如果你的額度條長時間不動，通常就是這個原因。",
+        h: "每週用量上限",
+        p: "免費帳號和 Google AI Plus 有每週用量上限。付費 Pro 和 Ultra 的每週上限較高。付費 Pro 達到每週上限後，5 小時更新停止。Google 說明，更複雜的代理程式工作可能消耗更多配額。",
       },
       {
         h: "什麼算官方重置",
-        p: "Antigravity 團隊偶爾會額外推送一次計畫外的重置：節日、模型發布、故障補償，或單純是善意。Varun Mohan 與 Antigravity 團隊會先在 X 上公布。追蹤器只記錄這類公告：來自官方帳號的已核實發文，附上原帖連結、時間與受影響的模型。",
+        p: "Antigravity 團隊帳號在 X 上宣布的、適用於廣泛使用者的額外配額重置，就是本追蹤器所說的官方重置。每筆已查證的紀錄都附有原始貼文、發布時間和已知的受影響模型。",
       },
       {
-        h: "banked 重置",
-        p: "banked 重置是一份可以存起來、之後再兌換的額度，而不是立即到帳的補充。由於它改變的是你額度條上的數字，追蹤器會把它與常規重置分開標註，而不是把兩者當成同一件事。",
+        h: "可留待日後領取的重置（banked reset）",
+        p: "2026 年 11 月 23 日，Varun Mohan 表示團隊正在開發 banked reset。這個名稱指的是先保留一次重置，留待日後使用。那則貼文沒有說明領取方式。團隊確認已有可領取的重置時，追蹤器會將其標為 banked。",
+        source: { label: "Varun Mohan 在 X 上的說明", url: OFFICIAL_ACCOUNTS.bankedRefUrl },
       },
       {
-        h: "如何查看自己的剩餘額度",
-        p: "開啟 Antigravity CLI 執行 /usage 或 /quota 查看互動面板，或在 IDE 中開啟 Settings 裡的 Models。本追蹤器從不接觸你的 Google 帳號：它只讀取公開的 X 發文，所以它能告訴你官方公布了什麼，但看不到你個人的額度條。",
+        h: "如何查看自己的剩餘配額",
+        p: "在 Antigravity 應用程式中開啟設定，就能按模型查看基本配額。在 CLI 中執行 /usage 或 /quota，可以開啟 Models & Quota 面板。",
+        source: { label: "Google 官方 CLI 配額指南", url: CLI_USAGE_URL },
       },
       {
-        h: "追蹤器如何判定",
-        p: "只有官方帳號宣布的、已經生效或明確排程的全局重置才會被接受。預告、投票、回顧、只提高額度上限而不重置用量、對 5 小時視窗的常規解釋、以及一對一客服回覆，都會被拒絕。自動判定出現分歧時，會升級到第二個模型，再交給人工複核。",
+        h: "追蹤器如何查證公告",
+        p: "追蹤器會檢查發文帳號、原始貼文與上下文。明確排程的重置可標為預計發生，暗示可標為可能發生。重置經查證已生效後，才會列入已確認紀錄。不明確的貼文可能需要複核。",
       },
       {
         h: "一個具體例子",
-        p: "假設你在 09:00 用完 5 小時視窗的額度。隨著這批用量在約 5 小時後滑出視窗，額度會逐步恢復，過程中沒有任何公告，也沒有什麼可追蹤的。如果週上限也已耗盡，這些自動恢復會暫停，額度條會一直不動，直到週計時器重置。官方重置是唯一能讓這個局面提前改變的額外事件，所以追蹤器只記錄它。",
+        p: "如果你使用付費 Pro 並已達到每週上限，請在自己的配額面板查看當前狀態。即使已經過了 5 小時，配額也未必已恢復。追蹤器會為已查證的額外重置附上原始貼文，並註明適用範圍。",
       },
       {
-        h: "什麼不算重置",
-        p: "預告、詢問是否想要重置的投票、對過去重置的回顧、只提高上限而不補充用量的額度上調、對 5 小時視窗的常規解釋、以及一對一客服回覆，都會被拒絕。每一次自動的 5 小時刷新也一樣，即使你的額度條確實動了。判斷標準只有一條：是否有官方帳號宣布了一次適用於廣泛使用者的、計畫外的補充。",
+        h: "哪些事件會列入已確認紀錄",
+        p: "已確認紀錄收錄官方帳號已宣布生效、適用於廣泛使用者的重置。例行的 5 小時或每週更新屬於方案本身。投票、預告、配額上限調整和針對單一帳號的回覆，都無法證明已發生適用於廣泛使用者的重置。",
+        source: { label: "查看已確認的重置歷史", url: `${SITE_ORIGIN}${HISTORY_PATH["zh-TW"]}` },
       },
       {
         h: "統計口徑",
         p: "平均間隔是相鄰兩次已確認公告之間的平均天數，不是你自己額度恢復的間隔。最長等待是紀錄中最大的空檔。兩者都只基於已核實的檔案計算：被拒絕的候選和自動刷新從不進入計算，所以這些數字描述的是團隊額外發放額度的頻率，而不是你的額度條多久動一次。",
       },
       {
-        h: "為什麼不顯示你的個人額度",
-        p: "追蹤器從不索取你的 Google 帳號，因此無法讀取你的剩餘額度。這是刻意的限制：一個能看到你用量的提醒服務，需要它本不需要的權限。要看屬於你的數字，請在 CLI 裡執行 /usage 或 /quota，或在 IDE 中開啟 Settings 裡的 Models。",
-      },
-      {
-        h: "為什麼重置總是先出現在 X 上",
-        p: "官方重置總是先公布在 X 上。這是 Antigravity 團隊實際使用的管道，因此也是最快的公開訊號：追蹤器直接讀取這些貼文，而不是等文件、發布說明或論壇貼文跟上。當一則貼文含義不明時，追蹤器會等後續說明，而不是猜。",
+        h: "為什麼不顯示你的個人配額",
+        p: "本追蹤器使用公開的 X 貼文，無法連接你的 Google 帳號。請在 Antigravity 的配額面板查看個人剩餘配額。",
       },
     ],
     back: "返回即時追蹤頁",
@@ -191,55 +196,55 @@ const COPY = {
   ja: {
     title: "Antigravity のクォータとリセットの仕組み",
     description:
-      "Antigravity の 5 時間ローリングウィンドウ、週上限、公式リセットとは何か、この追跡サイトが記録するもの・しないものを説明します。",
+      "Google Antigravity のプラン別のクォータ更新周期、週ごとの上限、このサイトが記録する公式リセットを説明します。",
     intro:
-      "Antigravity に単一のカウントダウンはありません。残量は重なり合う 2 つの時計と、ときどき行われるチームからの追加付与で決まります。このページで各部分を分けて説明するので、追跡サイトの数字が読めるようになります。",
+      "Antigravity のクォータが更新される周期は、Google AI のプランによって異なります。Antigravity チームは追加のリセットを告知することもあります。このガイドではクォータの仕組みと、自分の残量の確認方法を説明します。",
     quickAnswer:
-      "Antigravity のクォータは 1 つのカウントダウンではありません。約 5 時間のローリングウィンドウが自動で回復し、その上の週上限が回復を止めることがあり、公式リセットはチームが X で告知する予定外の追加付与です。この追跡サイトはその告知だけを記録します。",
+      "個人の Google アカウントでは、Google AI Ultra のクォータは 5 時間ごとに更新されます。有料の Google AI Pro も週ごとの上限に達するまでは 5 時間ごとに更新されます。無料プランと Google AI Plus は週ごとに更新されます。このサイトは Antigravity チームが X で告知する追加のクォータリセットを記録します。",
     sections: [
       {
-        h: "5 時間のローリングウィンドウ",
-        p: "有料の Google AI Pro / Ultra プランは約 5 時間のローリング周期で自動更新されます。古い使用量がウィンドウから外れると容量が戻るため、告知がなくてもメーターは動きます。この自動更新は追跡対象ではありません。毎日すべてのアカウントで自然に起きるものです。",
+        h: "プラン別のクォータ更新周期",
+        p: "個人の Google アカウントでは、Google AI Ultra と有料の Google AI Pro のクォータが 5 時間ごとに更新されます。対象のプレミアムデバイスに付属するトライアルには、有料 Pro のクォータが適用されます。通常の無料トライアルやキャンペーンの Pro トライアルはクォータが少なくなります。無料プランと Google AI Plus は週ごとに更新されます。",
+        source: { label: "Google Antigravity の公式プラン案内", url: PLANS_URL },
       },
       {
-        h: "その上にある週上限",
-        p: "ローリングウィンドウは、より広い週上限の下にあります。マルチエージェントの重いセッションは週の割当を早く使い切り、使い切ると週のタイマーが戻るか Google が追加リセットを行うまで通常の 5 時間更新が止まります。メーターが動かないときは、たいていこれが理由です。",
+        h: "週ごとの使用上限",
+        p: "無料プランと Google AI Plus には週ごとの使用上限があります。有料 Pro と Ultra の週上限はそれより高く設定されています。有料 Pro の 5 時間ごとの更新は週上限に達するまでです。Google によると、複雑なタスクほどクォータの消費が多くなる場合があります。",
       },
       {
         h: "公式リセットとは",
-        p: "Antigravity チームはときどき、祝日・モデル公開・障害対応・あるいは善意で、予定外の追加リセットを行います。Varun Mohan と Antigravity チームはまず X でこれを告知します。追跡サイトが記録するのはこの告知だけです。公式アカウントの確認済み投稿で、元投稿リンク・時刻・対象モデルを伴うものです。",
+        p: "このサイトでは、Antigravity チームのアカウントが X で告知した、広い範囲のユーザーに適用される追加のクォータリセットを公式リセットと呼びます。確認済みの記録には、投稿へのリンクと投稿時刻、判明している対象モデルを掲載します。",
       },
       {
-        h: "banked リセット",
-        p: "banked リセットは、すぐに補充されるのではなく、保存して後で引き換えるクレジットです。メーターの表示が変わるため、追跡サイトでは通常のリセットと同じ扱いにせず、別ラベルで記録します。",
+        h: "後から受け取るリセット（banked reset）",
+        p: "2026 年 11 月 23 日に Varun Mohan は、チームが banked reset に取り組んでいると述べました。リセットを取っておいて後で使うという構想です。投稿では具体的な受け取り方には触れていません。受け取り可能になったとチームが確認した場合、このサイトでは banked と表示します。",
+        source: { label: "Varun Mohan の X での発表", url: OFFICIAL_ACCOUNTS.bankedRefUrl },
       },
       {
-        h: "自分の残量を確認する方法",
-        p: "Antigravity CLI で /usage または /quota を実行するとインタラクティブなパネルが開きます。IDE では Settings の Models を開いてください。この追跡サイトはあなたの Google アカウントに一切アクセスしません。公開された X 投稿だけを読むため、公式の発表は分かりますが、あなた個人のメーターは分かりません。",
+        h: "自分のクォータ残量を確認する方法",
+        p: "Antigravity アプリの設定画面では、モデル別の基本クォータを確認できます。CLI では /usage または /quota を実行すると、Models & Quota パネルが開きます。",
+        source: { label: "Google 公式の CLI クォータガイド", url: CLI_USAGE_URL },
       },
       {
-        h: "判定のしかた",
-        p: "公式アカウントが、すでに有効か明確に予定された全体リセットを告知した場合のみ採用します。ティザー、投票、振り返り、リセットを伴わない上限引き上げ、5 時間ウィンドウの定型的な説明、1 対 1 のサポート返信はすべて却下します。自動判定が割れた場合は 2 つ目のモデルに、それでも決まらない場合は人間の確認に回します。",
+        h: "告知の確認方法",
+        p: "追跡サイトは、投稿したアカウントと投稿内容、前後の文脈を確認します。日程が示されたものは予定、可能性が示唆されたものは可能性ありと表示することがあります。実施を確認したリセットは確認済み記録に加えます。曖昧な投稿は追加確認に回すことがあります。",
       },
       {
         h: "具体例",
-        p: "5 時間ウィンドウの割当を 09:00 に使い切ったとします。その使用量が約 5 時間かけてウィンドウから外れるにつれて容量は徐々に戻り、その間に告知はなく、追跡すべき出来事もありません。週上限も使い切っている場合、この自動回復は止まり、週のタイマーが戻るまでメーターは動きません。公式リセットは、この状況を予定外に変える唯一の出来事であり、追跡サイトが記録するのはそれだけです。",
+        p: "有料 Pro で週ごとの上限に達した場合は、自分のクォータパネルで現在の状態を確認してください。5 時間が経過した時点でクォータが使えるようになるとは限りません。確認済みの追加リセットは、元の投稿と適用範囲を添えて掲載します。",
       },
       {
-        h: "リセットと見なされないもの",
-        p: "ティーザー、リセットを望むか尋ねる投票、過去のリセットの振り返り、使用量を戻さず上限だけを上げる発表、5 時間ウィンドウの定型的な説明、1 対 1 のサポート返信は、すべて却下されます。自動の 5 時間更新も同様です。メーターが動いても記録しません。判断基準は 1 つだけです。公式アカウントが、広く適用される予定外の補充を告知したかどうか。",
+        h: "確認済みとして記録する条件",
+        p: "確認済みの記録には、広い範囲のユーザーを対象とし、すでに有効になったと公式アカウントが発表したリセットを掲載します。通常の 5 時間ごと、または週ごとの更新は各プランに含まれます。投票、予告、上限の変更や個別アカウントへの返信だけでは、広く適用されるリセットの実施は確認できません。",
+        source: { label: "確認済みのリセット履歴を見る", url: `${SITE_ORIGIN}${HISTORY_PATH.ja}` },
       },
       {
         h: "統計の算出方法",
         p: "平均間隔は、連続する確認済み告知の間の平均日数であり、あなた個人の回復間隔ではありません。最長待機は記録上の最大の空白です。どちらも検証済みのアーカイブだけから計算します。却下された候補や自動更新は計算に入らないため、これらの数字はチームが追加容量を付与する頻度を表し、あなたのメーターが動く頻度ではありません。",
       },
       {
-        h: "個人のメーターを表示しない理由",
-        p: "追跡サイトは Google アカウントを要求しないため、残りの割当を読むことはできません。これは意図的な制限です。利用状況を見られる通知サービスは、本来不要な権限を必要としてしまいます。自分に適用される数字は、CLI の /usage または /quota、あるいは IDE の Settings > Models で確認してください。",
-      },
-      {
-        h: "リセットが最初に X で告知される理由",
-        p: "公式リセットは何より先に X で告知されます。Antigravity チームが実際に使っているチャネルであり、最も早い公開シグナルでもあります。追跡サイトはドキュメントやリリースノート、フォーラムが追いつくのを待たず、投稿を直接読みます。投稿が曖昧な場合は、推測せず続報を待ちます。",
+        h: "個人のクォータ残量を表示しない理由",
+        p: "このサイトは公開されている X の投稿を参照し、個人の Google アカウントには接続しません。自分の残量は Antigravity のクォータパネルで確認できます。",
       },
     ],
     back: "ライブ追跡ページへ戻る",
@@ -247,55 +252,55 @@ const COPY = {
   ko: {
     title: "Antigravity 할당량과 리셋의 동작 방식",
     description:
-      "Antigravity 의 5시간 롤링 윈도우, 주간 상한, 공식 리셋이 무엇인지, 그리고 이 추적 사이트가 무엇을 기록하고 무엇을 기록하지 않는지 설명합니다.",
+      "Google Antigravity 요금제별 할당량 갱신 주기와 주간 한도, 이 사이트에서 기록하는 공식 리셋을 설명합니다.",
     intro:
-      "Antigravity 에는 단일 카운트다운이 없습니다. 남은 용량은 겹치는 두 개의 시계와, 때때로 팀이 추가로 지급하는 리셋으로 결정됩니다. 이 페이지에서 각 부분을 나눠 설명하므로 추적 사이트의 숫자를 이해할 수 있습니다.",
+      "Antigravity 할당량 갱신 주기는 Google AI 요금제에 따라 다릅니다. Antigravity 팀은 때때로 추가 리셋을 공지합니다. 이 가이드에서는 할당량이 갱신되는 방식과 남은 할당량을 확인하는 방법을 설명합니다.",
     quickAnswer:
-      "Antigravity 할당량은 하나의 카운트다운이 아닙니다. 약 5시간 롤링 윈도우가 자동으로 회복되고, 그 위의 주간 상한이 회복을 멈출 수 있으며, 공식 리셋은 팀이 X에서 알리는 예정에 없던 추가 지급입니다. 이 추적 사이트는 그 공지만 기록합니다.",
+      "개인 Google 계정에서 Google AI Ultra 할당량은 5시간마다 갱신됩니다. 유료 Google AI Pro는 주간 한도에 도달할 때까지 5시간마다 갱신됩니다. 무료 계정과 Google AI Plus는 매주 갱신됩니다. 이 사이트는 Antigravity 팀이 X에서 공지한 추가 할당량 리셋을 기록합니다.",
     sections: [
       {
-        h: "5시간 롤링 윈도우",
-        p: "유료 Google AI Pro / Ultra 요금제는 약 5시간의 롤링 주기로 자동 갱신됩니다. 오래된 사용량이 윈도우에서 빠지면 용량이 돌아오기 때문에, 아무 공지가 없어도 미터가 움직입니다. 이 자동 갱신은 추적 대상이 아닙니다. 매일 모든 계정에서 자연스럽게 일어나는 일입니다.",
+        h: "요금제별 할당량 갱신 주기",
+        p: "개인 Google 계정에 대해 Google은 Google AI Ultra와 유료 Google AI Pro 할당량이 5시간마다 갱신된다고 안내합니다. 대상 프리미엄 기기에 포함된 체험판은 유료 Pro 할당량을 받습니다. 일반 무료 체험판과 프로모션 Pro 체험판의 할당량은 더 적습니다. 무료 계정과 Google AI Plus는 매주 갱신됩니다.",
+        source: { label: "Google Antigravity 공식 요금제 안내", url: PLANS_URL },
       },
       {
-        h: "그 위에 있는 주간 상한",
-        p: "롤링 윈도우는 더 넓은 주간 한도 아래에 있습니다. 멀티 에이전트 세션을 많이 돌리면 주간 할당을 일찍 소진할 수 있고, 소진되면 주간 타이머가 돌아오거나 Google 이 추가 리셋을 지급할 때까지 일반적인 5시간 갱신이 멈춥니다. 미터가 멈춰 있다면 대개 이 때문입니다.",
+        h: "주간 사용 한도",
+        p: "무료 계정과 Google AI Plus에는 주간 사용 한도가 있습니다. 유료 Pro와 Ultra의 주간 한도는 더 높습니다. 유료 Pro의 5시간 갱신은 주간 한도에 도달할 때까지 적용됩니다. Google에 따르면 복잡한 에이전트 작업은 더 많은 할당량을 소모할 수 있습니다.",
       },
       {
         h: "공식 리셋이란",
-        p: "Antigravity 팀은 때때로 예정에 없던 리셋을 지급합니다. 공휴일, 모델 출시, 장애 대응, 또는 단순한 호의일 수 있습니다. Varun Mohan 과 Antigravity 팀은 이를 먼저 X 에 알립니다. 추적 사이트는 이 공지만 기록합니다. 공식 계정의 확인된 게시물과 원문 링크, 시각, 대상 모델을 함께 남깁니다.",
+        p: "이 사이트에서 공식 리셋은 Antigravity 팀 계정이 X에서 공지한 추가 할당량 리셋으로, 여러 사용자에게 폭넓게 적용되는 경우를 말합니다. 확인된 기록에는 원문 링크와 게시 시각, 확인 가능한 대상 모델이 포함됩니다.",
       },
       {
-        h: "banked 리셋",
-        p: "banked 리셋은 즉시 충전되는 것이 아니라 저장했다가 나중에 사용하는 크레딧입니다. 미터 표시가 달라지므로 추적 사이트는 이를 일반 리셋과 같은 사건으로 취급하지 않고 별도로 표시합니다.",
+        h: "나중에 받을 수 있는 리셋(banked reset)",
+        p: "2026년 11월 23일, Varun Mohan은 팀이 banked reset을 개발하고 있다고 밝혔습니다. 리셋을 보관했다가 나중에 사용한다는 구상입니다. 해당 게시물에서는 받는 방법을 밝히지 않았습니다. 팀이 받을 수 있는 리셋을 확인하면 이 사이트는 해당 기록에 banked라고 표시합니다.",
+        source: { label: "Varun Mohan의 X 공지", url: OFFICIAL_ACCOUNTS.bankedRefUrl },
       },
       {
         h: "내 남은 할당량 확인",
-        p: "Antigravity CLI 에서 /usage 또는 /quota 를 실행하면 대화형 패널이 열립니다. IDE 에서는 Settings 의 Models 를 여세요. 이 추적 사이트는 귀하의 Google 계정에 접근하지 않습니다. 공개된 X 게시물만 읽기 때문에 공식 발표는 알 수 있지만 개인 미터는 알 수 없습니다.",
+        p: "Antigravity 앱 설정에서 모델별 기본 할당량을 확인할 수 있습니다. CLI에서 /usage 또는 /quota를 실행하면 Models & Quota 패널이 열립니다.",
+        source: { label: "Google 공식 CLI 할당량 가이드", url: CLI_USAGE_URL },
       },
       {
-        h: "판정 방식",
-        p: "공식 계정이 이미 적용되었거나 명확히 예정된 전체 리셋을 발표한 경우에만 채택합니다. 티저, 투표, 회고, 리셋 없이 상한만 올리는 발표, 5시간 윈도우에 대한 정형 설명, 1 대 1 지원 답변은 모두 거부합니다. 자동 판정이 갈리면 두 번째 모델로, 그래도 갈리면 사람이 검토합니다.",
+        h: "공지를 확인하는 방법",
+        p: "이 사이트는 게시한 계정과 게시물 내용, 관련 맥락을 확인합니다. 일정이 공개된 리셋은 예정으로, 가능성이 언급된 리셋은 가능으로 표시할 수 있습니다. 리셋이 적용된 사실을 확인하면 기록에 추가합니다. 모호한 게시물은 추가로 검토할 수 있습니다.",
       },
       {
         h: "구체적인 예",
-        p: "5시간 윈도우의 할당량을 09:00에 모두 썼다고 가정해 봅시다. 그 사용량이 약 5시간에 걸쳐 윈도우에서 빠지면서 용량이 서서히 돌아오고, 그동안 어떤 공지도 없으며 추적할 사건도 없습니다. 주간 상한까지 소진했다면 이 자동 회복은 멈추고, 주간 타이머가 돌아올 때까지 미터는 움직이지 않습니다. 공식 리셋은 이 상황을 예정에 없이 바꾸는 유일한 사건이며, 추적 사이트는 그것만 기록합니다.",
+        p: "유료 Pro에서 주간 한도에 도달했다면 할당량 패널에서 현재 상태를 확인하세요. 5시간이 지났더라도 할당량을 다시 사용할 수 있다는 보장은 없습니다. 추가 리셋이 확인되면 이 사이트에서 원문 게시물과 적용 범위를 확인할 수 있습니다.",
       },
       {
-        h: "리셋으로 보지 않는 것",
-        p: "티저, 리셋을 원하는지 묻는 투표, 과거 리셋 회고, 사용량은 되돌리지 않고 상한만 올리는 발표, 5시간 윈도우에 대한 정형 설명, 1대1 지원 답변은 모두 거부됩니다. 자동 5시간 갱신도 마찬가지입니다. 미터가 움직여도 기록하지 않습니다. 판단 기준은 하나입니다. 공식 계정이 널리 적용되는 예정에 없던 보충을 알렸는가.",
+        h: "확인된 기록에 포함되는 기준",
+        p: "확인된 기록에는 여러 사용자에게 폭넓게 적용되며 공식 계정이 적용 완료를 알린 리셋이 포함됩니다. 정기적인 5시간 갱신과 주간 갱신은 각각 요금제에 포함됩니다. 투표, 예고, 할당량 상한 변경, 개별 계정에 관한 답변만으로는 폭넓게 적용되는 리셋을 확인할 수 없습니다.",
+        source: { label: "확인된 리셋 기록 보기", url: `${SITE_ORIGIN}${HISTORY_PATH.ko}` },
       },
       {
         h: "통계 계산 방식",
         p: "평균 간격은 연속된 확인된 공지 사이의 평균 일수이며, 개인의 회복 간격이 아닙니다. 최장 대기는 기록상 가장 큰 공백입니다. 둘 다 검증된 아카이브만으로 계산합니다. 거부된 후보와 자동 갱신은 계산에 들어가지 않으므로, 이 숫자는 팀이 추가 용량을 지급하는 빈도를 뜻하며 미터가 움직이는 빈도가 아닙니다.",
       },
       {
-        h: "개인 미터를 표시하지 않는 이유",
-        p: "추적 사이트는 Google 계정을 요구하지 않으므로 남은 할당량을 읽을 수 없습니다. 이는 의도된 제한입니다. 사용량을 볼 수 있는 알림 서비스는 필요 없는 권한을 요구하게 됩니다. 내게 적용되는 숫자는 CLI의 /usage 또는 /quota, 또는 IDE의 Settings > Models에서 확인하세요.",
-      },
-      {
-        h: "리셋이 가장 먼저 X에 올라오는 이유",
-        p: "공식 리셋은 무엇보다 먼저 X에서 공지됩니다. Antigravity 팀이 실제로 사용하는 채널이자 가장 빠른 공개 신호입니다. 추적 사이트는 문서나 릴리스 노트, 포럼이 따라올 때까지 기다리지 않고 게시물을 직접 읽습니다. 게시물이 모호하면 추측하지 않고 후속 설명을 기다립니다.",
+        h: "개인 할당량을 표시하지 않는 이유",
+        p: "이 사이트는 X의 공개 게시물을 사용하며 개인 Google 계정에 연결하지 않습니다. 남은 할당량은 Antigravity의 할당량 패널에서 확인할 수 있습니다.",
       },
     ],
     back: "실시간 추적 페이지로 돌아가기",
@@ -310,7 +315,7 @@ const COPY = {
  */
 export function renderGuideMarkdown(lang) {
   const copy = COPY[lang] || COPY.en;
-  const canonical = `${SITE_ORIGIN}${GUIDE_PATH[lang] || GUIDE_PATH.en}`;
+  const home = langUrl(lang);
   return [
     `# ${copy.title}`,
     "",
@@ -318,8 +323,14 @@ export function renderGuideMarkdown(lang) {
     "",
     `> ${copy.quickAnswer}`,
     "",
-    ...copy.sections.flatMap((section) => [`## ${section.h}`, "", section.p, ""]),
-    `[${copy.back}](${canonical})`,
+    ...copy.sections.flatMap(({ h, p, source }) => [
+      `## ${h}`,
+      "",
+      p,
+      "",
+      ...(source ? [`[${source.label}](${source.url})`, ""] : []),
+    ]),
+    `[${copy.back}](${home})`,
     "",
   ].join("\n");
 }
@@ -356,10 +367,12 @@ export function handleGuideRequest(request, env, pathname) {
   const home = langUrl(lang);
 
   const body = copy.sections
-    .map(
-      (section) =>
-        `<section class="section-block"><h2 class="section-title">${escapeHtml(section.h)}</h2><p class="section-sub">${escapeHtml(section.p)}</p></section>`,
-    )
+    .map(({ h, p, source }) => {
+      const link = source
+        ? ` <a class="text-link" href="${escapeHtml(source.url)}">${escapeHtml(source.label)}</a>`
+        : "";
+      return `<section class="section-block"><h2 class="section-title">${escapeHtml(h)}</h2><p class="section-sub">${escapeHtml(p)}${link}</p></section>`;
+    })
     .join("");
 
   const article = {
