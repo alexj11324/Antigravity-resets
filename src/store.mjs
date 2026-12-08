@@ -2,6 +2,7 @@ import { SEED_RESETS } from "./seed-data.mjs";
 
 const PRESENCE_TTL_MS = 90 * 1000;
 const seedQuotesByTweetId = new Map(SEED_RESETS.map(({ tweetId, quoteText }) => [tweetId, quoteText]));
+const seededDbs = new WeakSet();
 
 /**
  * Original post text for a seeded announcement, by source tweet id. Existing
@@ -74,38 +75,46 @@ function rowToReset(row) {
 }
 
 export async function ensureSeeded(db) {
-  if (!db) return;
+  if (!db || seededDbs.has(db)) return;
   const countRow = await db
     .prepare("SELECT COUNT(*) AS count FROM resets")
     .first();
-  if (Number(countRow?.count || 0) > 0) return;
+  if (Number(countRow?.count || 0) > 0) {
+    seededDbs.add(db);
+    return;
+  }
 
-  const stmt = db.prepare(
-    `INSERT OR IGNORE INTO resets
+  const sql = `INSERT OR IGNORE INTO resets
       (id, tweet_id, timestamp, type, author_handle, author_name, models_json, url, summary_en, summary_i18n_json, judge_summary_json, thanks_count, quote_text, source)
-     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`;
+
+  const bound = SEED_RESETS.map((item) =>
+    db.prepare(sql).bind(
+      item.id,
+      item.tweetId,
+      item.timestamp,
+      item.type,
+      item.authorHandle,
+      item.authorName,
+      JSON.stringify(item.models),
+      item.url,
+      item.summary.en,
+      JSON.stringify(item.summary),
+      null,
+      item.thanksCount,
+      item.quoteText ?? null,
+      item.source,
+    ),
   );
 
-  for (const item of SEED_RESETS) {
-    await stmt
-      .bind(
-        item.id,
-        item.tweetId,
-        item.timestamp,
-        item.type,
-        item.authorHandle,
-        item.authorName,
-        JSON.stringify(item.models),
-        item.url,
-        item.summary.en,
-        JSON.stringify(item.summary),
-        null,
-        item.thanksCount,
-        item.quoteText ?? null,
-        item.source,
-      )
-      .run();
+  if (typeof db.batch === "function") {
+    await db.batch(bound);
+  } else {
+    for (const s of bound) {
+      await s.run();
+    }
   }
+  seededDbs.add(db);
 }
 
 export async function listResets(db, { type = null, limit = null } = {}) {
@@ -122,8 +131,6 @@ export async function listResets(db, { type = null, limit = null } = {}) {
     return items;
   }
 
-  await ensureSeeded(db);
-
   let sql = "SELECT * FROM resets";
   const bindings = [];
   if (type === "regular" || type === "banked") {
@@ -136,9 +143,73 @@ export async function listResets(db, { type = null, limit = null } = {}) {
     bindings.push(limit);
   }
 
-  const prepared = db.prepare(sql);
-  const res = bindings.length > 0 ? await prepared.bind(...bindings).all() : await prepared.all();
-  return (res.results || []).map(rowToReset);
+  const runQuery = async () => {
+    const prepared = db.prepare(sql);
+    return bindings.length > 0 ? await prepared.bind(...bindings).all() : await prepared.all();
+  };
+
+  let res = await runQuery();
+  let rows = res.results || [];
+  if (rows.length > 0) {
+    seededDbs.add(db);
+    return rows.map(rowToReset);
+  }
+
+  if (!seededDbs.has(db)) {
+    await ensureSeeded(db);
+    res = await runQuery();
+    rows = res.results || [];
+  }
+  return rows.map(rowToReset);
+}
+
+/**
+ * Fetch both resets and the active expected/possible announcement in a single
+ * D1 batch round-trip for GET /api/v1/status.
+ * @param {object} db
+ * @returns {Promise<{resets: Array, upcomingReset: object|null}>}
+ */
+export async function getStatusData(db) {
+  if (!db) {
+    return {
+      resets: await listResets(null),
+      upcomingReset: null,
+    };
+  }
+
+  if (typeof db.batch === "function") {
+    try {
+      const [resetsRes, annRes] = await db.batch([
+        db.prepare("SELECT * FROM resets ORDER BY timestamp DESC"),
+        db.prepare(
+          "SELECT * FROM announced_resets WHERE status IN ('expected', 'possible') ORDER BY announced_at DESC LIMIT 1",
+        ),
+      ]);
+      if (Array.isArray(resetsRes?.results) && Array.isArray(annRes?.results)) {
+        let resetRows = resetsRes.results;
+        if (resetRows.length > 0) {
+          seededDbs.add(db);
+        } else if (!seededDbs.has(db)) {
+          await ensureSeeded(db);
+          const retry = await db.prepare("SELECT * FROM resets ORDER BY timestamp DESC").all();
+          resetRows = retry?.results || [];
+        }
+        const annRow = annRes.results[0] || null;
+        return {
+          resets: resetRows.map(rowToReset),
+          upcomingReset: rowToAnnouncement(annRow),
+        };
+      }
+    } catch {
+      // Fall back if announced_resets is unavailable on an older schema.
+    }
+  }
+
+  const [resets, upcomingReset] = await Promise.all([
+    listResets(db),
+    getActiveExpectedReset(db),
+  ]);
+  return { resets, upcomingReset };
 }
 
 function rowToAnnouncement(row) {
@@ -504,30 +575,44 @@ export async function recordPresence(db, sessionId) {
 
   const now = Date.now();
   const cutoff = now - PRESENCE_TTL_MS;
+  const hasValidSession =
+    sessionId && typeof sessionId === "string" && sessionId.length <= 80;
 
-  if (sessionId && typeof sessionId === "string" && sessionId.length <= 80) {
-    await db
+  const countStmt = db
+    .prepare("SELECT COUNT(*) AS count FROM presence_sessions WHERE last_seen >= ?")
+    .bind(cutoff);
+
+  if (hasValidSession) {
+    const upsertStmt = db
       .prepare(
         `INSERT INTO presence_sessions (session_id, last_seen)
          VALUES (?, ?)
          ON CONFLICT(session_id) DO UPDATE SET last_seen = excluded.last_seen`,
       )
-      .bind(sessionId, now)
-      .run();
+      .bind(sessionId, now);
+
+    // Expired rows are pruned by the hourly cron job instead of on every
+    // heartbeat, and upsert + count share a single D1 batch round-trip.
+    if (typeof db.batch === "function") {
+      const [, countRes] = await db.batch([upsertStmt, countStmt]);
+      const active = Number(countRes?.results?.[0]?.count || 0);
+      return { online: active };
+    }
+    await upsertStmt.run();
   }
 
+  const row = await countStmt.first();
+  const active = Number(row?.count || 0);
+  return { online: active };
+}
+
+export async function cleanupExpiredPresence(db, nowMs = Date.now()) {
+  if (!db) return;
+  const cutoff = nowMs - PRESENCE_TTL_MS;
   await db
     .prepare("DELETE FROM presence_sessions WHERE last_seen < ?")
     .bind(cutoff)
     .run();
-
-  const row = await db
-    .prepare("SELECT COUNT(*) AS count FROM presence_sessions WHERE last_seen >= ?")
-    .bind(cutoff)
-    .first();
-
-  const active = Number(row?.count || 0);
-  return { online: active };
 }
 
 export async function getOnlineCount(db) {

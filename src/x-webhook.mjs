@@ -1,5 +1,6 @@
 import { drainTelegramOutbox } from "./telegram-outbox.mjs";
 import { drainXPosts } from "./x-posts.mjs";
+import { publishLiveEvent } from "./live-hub.mjs";
 import {
   parseWebhookPayload,
   parseWatchedHandles,
@@ -480,6 +481,15 @@ export async function handleXWebhook(request, env, ctx) {
       });
 
     if (ctx?.waitUntil) {
+      if (inserted.length > 0 || insertedAnnouncements.length > 0) {
+        ctx.waitUntil(
+          publishLiveEvent(env, {
+            type: "status_update",
+            resetsChanged: inserted.length > 0,
+            latestId: inserted[0]?.id || null,
+          }),
+        );
+      }
       ctx.waitUntil(drainTelegramOutbox(env, { fetchImpl }));
       ctx.waitUntil(drainXPosts(env, { fetchImpl }));
       if (inserted.length > 0) {

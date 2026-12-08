@@ -4,8 +4,8 @@ import {
   addPushSubscription,
   confirmEmailSubscription,
   createManualReset,
-  getActiveExpectedReset,
   getOnlineCount,
+  getStatusData,
   incrementThanks,
   listResets,
   listReviewEvents,
@@ -14,6 +14,7 @@ import {
   resolveReviewEvent,
 } from "./store.mjs";
 import { translatePendingResets } from "./translate.mjs";
+import { getLiveOnlineCount, publishLiveEvent } from "./live-hub.mjs";
 
 const CORS_HEADERS = {
   "Access-Control-Allow-Origin": "*",
@@ -386,12 +387,26 @@ function formatCompactAge(isoTimestamp) {
 // Read-only paths worth caching in the colo cache. A Cache Rule alone does not
 // cache a Worker's response, so the Worker has to put it there itself.
 const EDGE_CACHE_TTL = Object.freeze({
-  "/api/v1/status": 15,
-  "/api/v1/resets": 60,
-  "/api/v1/badge.svg": 60,
-  "/feed.xml": 60,
-  "/rss.xml": 60,
+  "/api/v1/status": 30,
+  "/api/v1/resets": 300,
+  "/api/v1/badge.svg": 300,
+  "/feed.xml": 300,
+  "/rss.xml": 300,
 });
+
+const STALE_FALLBACK_TTL = 86400;
+
+function staleCacheUrl(canonicalUrl) {
+  return `${canonicalUrl}${canonicalUrl.includes("?") ? "&" : "?"}__stale=1`;
+}
+
+function scheduleBackground(ctx, promise) {
+  if (ctx?.waitUntil) {
+    ctx.waitUntil(promise.catch(() => {}));
+    return null;
+  }
+  return promise.catch(() => {});
+}
 
 /**
  * Canonical cache key: only the parameters the handler actually reads, after
@@ -425,51 +440,92 @@ function canonicalCacheUrl(url) {
  * @param {() => Promise<Response>} build
  * @returns {Promise<Response>}
  */
-async function edgeCached(request, ttl, build) {
+async function edgeCached(request, ttl, build, ctx) {
   if (typeof caches === "undefined" || request.method !== "GET") return build();
   const cache = caches.default;
-  const key = new Request(canonicalCacheUrl(new URL(request.url)), { method: "GET" });
+  const canonical = canonicalCacheUrl(new URL(request.url));
+  const key = new Request(canonical, { method: "GET" });
+  const staleKey = new Request(staleCacheUrl(canonical), { method: "GET" });
+  const ifNoneMatch = request.headers.get("if-none-match");
 
   try {
     const hit = await cache.match(key);
     if (hit) {
       const headers = new Headers(hit.headers);
       headers.set("X-Edge-Cache", "HIT");
+      const hitEtag = headers.get("etag");
+      if (ifNoneMatch && hitEtag && ifNoneMatch === hitEtag) {
+        return new Response(null, { status: 304, headers });
+      }
       return new Response(hit.body, { status: hit.status, headers });
     }
   } catch {
     // fall through to the live handler
   }
 
-  const response = await build();
+  let response;
+  try {
+    response = await build();
+  } catch (error) {
+    // Fault tolerance: serve the last-known-good snapshot instead of 500 if D1
+    // or upstream storage is transiently unavailable.
+    try {
+      const stale = await cache.match(staleKey);
+      if (stale) {
+        console.warn(
+          JSON.stringify({
+            event: "edge_cache_stale_fallback",
+            path: new URL(request.url).pathname,
+            reason: String(error),
+          }),
+        );
+        const headers = new Headers(stale.headers);
+        headers.set("X-Edge-Cache", "STALE");
+        headers.set("Cache-Control", `public, max-age=15, stale-if-error=${STALE_FALLBACK_TTL}`);
+        return new Response(stale.body, { status: stale.status, headers });
+      }
+    } catch {
+      // fall through to rethrow original error
+    }
+    throw error;
+  }
+
   if (response.status !== 200) return response;
 
   const headers = new Headers(response.headers);
-  headers.set("Cache-Control", `public, max-age=${ttl}, s-maxage=${ttl}`);
+  headers.set(
+    "Cache-Control",
+    `public, max-age=${ttl}, s-maxage=${ttl}, stale-while-revalidate=${ttl * 2}, stale-if-error=${STALE_FALLBACK_TTL}`,
+  );
   headers.set("X-Edge-Cache", "MISS");
   const body = await response.arrayBuffer();
   const cacheable = new Response(body, { status: 200, headers });
-  try {
-    await cache.put(key, new Response(body, { status: 200, headers }));
-  } catch {
-    // a cache write failure must not fail the response
-  }
+
+  const staleHeaders = new Headers(headers);
+  staleHeaders.set("Cache-Control", `public, max-age=${STALE_FALLBACK_TTL}`);
+  const writePromise = Promise.allSettled([
+    cache.put(key, new Response(body, { status: 200, headers })),
+    cache.put(staleKey, new Response(body, { status: 200, headers: staleHeaders })),
+  ]);
+  const pending = scheduleBackground(ctx, writePromise);
+  if (pending) await pending;
+
   return cacheable;
 }
 
-export async function handleApiRequest(request, env) {
+export async function handleApiRequest(request, env, ctx) {
   const url = new URL(request.url);
   const { pathname } = url;
 
   const ttl = EDGE_CACHE_TTL[pathname];
   if (ttl && request.method === "GET") {
-    return edgeCached(request, ttl, () => handleApiRequestUncached(request, env));
+    return edgeCached(request, ttl, () => handleApiRequestUncached(request, env, ctx), ctx);
   }
 
-  return handleApiRequestUncached(request, env);
+  return handleApiRequestUncached(request, env, ctx);
 }
 
-async function handleApiRequestUncached(request, env) {
+async function handleApiRequestUncached(request, env, ctx) {
   const url = new URL(request.url);
   const { pathname } = url;
 
@@ -545,10 +601,9 @@ async function handleApiRequestUncached(request, env) {
 
   // GET /api/v1/status — public keyless live reset status
   if (pathname === "/api/v1/status" && request.method === "GET") {
-    const [resets, online, upcomingReset] = await Promise.all([
-      listResets(env?.DB),
-      getOnlineCount(env?.DB),
-      getActiveExpectedReset(env?.DB),
+    const [{ resets, upcomingReset }, online] = await Promise.all([
+      getStatusData(env?.DB),
+      env?.LIVE_HUB ? getLiveOnlineCount(env) : getOnlineCount(env?.DB),
     ]);
     const stats = computeStats(resets);
     return cachedJson(
@@ -571,7 +626,7 @@ async function handleApiRequestUncached(request, env) {
         generatedAt: new Date().toISOString(),
       },
       200,
-      { "Cache-Control": "public, max-age=15, s-maxage=15, stale-while-revalidate=60" },
+      { "Cache-Control": "public, max-age=30, s-maxage=30, stale-while-revalidate=60, stale-if-error=86400" },
     );
   }
 
@@ -602,7 +657,7 @@ async function handleApiRequestUncached(request, env) {
         resets,
       },
       200,
-      { "Cache-Control": "public, max-age=60, s-maxage=60, stale-while-revalidate=300" },
+      { "Cache-Control": "public, max-age=300, s-maxage=300, stale-while-revalidate=600, stale-if-error=86400" },
     );
   }
 
@@ -641,13 +696,25 @@ async function handleApiRequestUncached(request, env) {
     }
     const updated = await incrementThanks(env.DB, resetId, delta);
     if (!updated) return json({ error: "Reset not found" }, 404);
+    const push = publishLiveEvent(
+      env,
+      { type: "thanks_update", resetId: updated.id, thanksCount: updated.thanksCount },
+      { purgePaths: ["/api/v1/status"] },
+    );
+    const pending = scheduleBackground(ctx, push);
+    if (pending) await pending;
     return json({ ok: true, ...updated });
   }
 
-  // POST /api/v1/presence — lightweight online viewer heartbeat
+  // POST /api/v1/presence — legacy heartbeat fallback; served from LiveHub
+  // (0 D1 queries) whenever the Durable Object binding is configured.
   if (pathname === "/api/v1/presence" && request.method === "POST") {
     const parsed = await readJsonBody(request);
     if (parsed.error) return json({ error: parsed.error }, parsed.status);
+    if (env?.LIVE_HUB) {
+      const online = await getLiveOnlineCount(env);
+      return json({ ok: true, onlineCount: online });
+    }
     const result = await recordPresence(env?.DB, parsed.data.sessionId);
     return json({ ok: true, onlineCount: result.online });
   }
@@ -873,6 +940,15 @@ async function handleApiRequestUncached(request, env) {
     if (!resolved || resolved.notFoundPending) {
       return json({ error: "Pending review item not found" }, 404);
     }
+    if (resolved.reset) {
+      const push = publishLiveEvent(env, {
+        type: "status_update",
+        resetsChanged: true,
+        latestId: resolved.reset.id,
+      });
+      const pending = scheduleBackground(ctx, push);
+      if (pending) await pending;
+    }
     return json({ ok: true, ...resolved });
   }
 
@@ -917,6 +993,13 @@ async function handleApiRequestUncached(request, env) {
       url: postUrl,
       summary,
     });
+    const push = publishLiveEvent(env, {
+      type: "status_update",
+      resetsChanged: true,
+      latestId: record.id,
+    });
+    const pending = scheduleBackground(ctx, push);
+    if (pending) await pending;
     return json({ ok: true, reset: record }, 201);
   }
 

@@ -16,6 +16,10 @@ import { handleGuideMarkdownRequest, handleGuideRequest } from "./guide.mjs";
 import { handleHistoryMarkdownRequest, handleHistoryRequest } from "./history.mjs";
 import { translatePendingResets } from "./translate.mjs";
 import { pingIndexNow } from "./indexnow.mjs";
+import { LiveHub, getLiveHubStub } from "./live-hub.mjs";
+import { cleanupExpiredPresence } from "./store.mjs";
+
+export { LiveHub };
 
 const APEX_HOST = "antigravity-resets.com";
 const WWW_HOST = `www.${APEX_HOST}`;
@@ -80,6 +84,11 @@ const app = {
           .bind(Math.floor(_controller.scheduledTime / 1000) - 3600).run();
       } catch (error) {
         console.error("thanks_rate_cleanup_failed", error);
+      }
+      try {
+        await cleanupExpiredPresence(env.DB, _controller.scheduledTime);
+      } catch (error) {
+        console.error("presence_cleanup_failed", error);
       }
     }
     // Translations first: they are independent of the outbox, and a broken
@@ -187,12 +196,29 @@ const app = {
       return new Response(asset.body, { status: asset.status, headers });
     }
 
+    if (pathname === "/api/v1/live") {
+      if (request.headers.get("Upgrade")?.toLowerCase() !== "websocket") {
+        return new Response("Expected WebSocket upgrade", {
+          status: 426,
+          headers: { Upgrade: "websocket", "Cache-Control": "no-store" },
+        });
+      }
+      const stub = getLiveHubStub(env);
+      if (!stub) {
+        return new Response("Live updates unavailable", {
+          status: 503,
+          headers: { "Cache-Control": "no-store" },
+        });
+      }
+      return stub.fetch(request);
+    }
+
     if (
       pathname.startsWith("/api/") ||
       pathname === "/feed.xml" ||
       pathname === "/rss.xml"
     ) {
-      return handleApiRequest(request, env);
+      return handleApiRequest(request, env, ctx);
     }
 
     // Machine-readable surfaces.

@@ -16,8 +16,9 @@ test("status carries an ETag and separate browser and edge TTLs", async () => {
   const res = await get("/api/v1/status");
   assert.equal(res.status, 200);
   assert.match(res.headers.get("etag"), /^"[0-9a-f]{32}"$/);
-  assert.match(res.headers.get("cache-control"), /s-maxage=15/);
+  assert.match(res.headers.get("cache-control"), /s-maxage=30/);
   assert.match(res.headers.get("cache-control"), /stale-while-revalidate=60/);
+  assert.match(res.headers.get("cache-control"), /stale-if-error=86400/);
 });
 
 test("a matching If-None-Match gets a bodiless 304 that keeps its cache headers", async () => {
@@ -30,7 +31,7 @@ test("a matching If-None-Match gets a bodiless 304 that keeps its cache headers"
   assert.equal(second.headers.get("etag"), etag);
   assert.match(
     second.headers.get("cache-control"),
-    /s-maxage=15/,
+    /s-maxage=30/,
     "the 304 must not drop the freshness window the client was promised",
   );
 });
@@ -168,7 +169,8 @@ test("junk query strings collapse onto one cache entry", async (t) => {
     {},
   );
   assert.equal(second.headers.get("x-edge-cache"), "HIT");
-  assert.equal(entries.size, 1, "both requests must share one entry");
+  const primaryKeys = () => [...entries.keys()].filter((k) => !k.includes("__stale=1"));
+  assert.equal(primaryKeys().length, 1, "both requests must share one entry");
 });
 
 test("valid query variants keep separate entries", async (t) => {
@@ -180,7 +182,8 @@ test("valid query variants keep separate entries", async (t) => {
 
   await worker.fetch(new Request(`${SITE}/api/v1/resets?limit=2`), {});
   await worker.fetch(new Request(`${SITE}/api/v1/resets?limit=3`), {});
-  assert.equal(entries.size, 2);
+  const primaryKeys = [...entries.keys()].filter((k) => !k.includes("__stale=1"));
+  assert.equal(primaryKeys.length, 2);
 });
 
 test("out-of-range limits collapse onto the default representation", async (t) => {
@@ -194,5 +197,6 @@ test("out-of-range limits collapse onto the default representation", async (t) =
   await worker.fetch(new Request(`${SITE}/api/v1/resets`), {});
   const second = await worker.fetch(new Request(`${SITE}/api/v1/resets?limit=999`), {});
   assert.equal(second.headers.get("x-edge-cache"), "HIT");
-  assert.equal(entries.size, 1);
+  const primaryKeys = [...entries.keys()].filter((k) => !k.includes("__stale=1"));
+  assert.equal(primaryKeys.length, 1);
 });

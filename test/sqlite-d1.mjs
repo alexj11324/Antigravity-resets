@@ -8,18 +8,25 @@ export function createMemoryD1() {
   }
   function prepare(query) {
     const stmt = sql.prepare(query);
-    let args = [];
-    const wrapped = {
-      bind(...values) { args = values; return wrapped; },
-      async run() { const res = stmt.run(...args); return { meta: { changes: Number(res.changes) } }; },
-      async first() { return stmt.get(...args) || null; },
-      async all() { return { results: stmt.all(...args) }; },
-    };
-    return wrapped;
+    const isRead = /^\s*SELECT\b/i.test(query) || /\bRETURNING\b/i.test(query);
+    function makeBound(args) {
+      return {
+        bind(...values) { return makeBound(values); },
+        async run() { const res = stmt.run(...args); return { meta: { changes: Number(res.changes) } }; },
+        async first() { return stmt.get(...args) || null; },
+        async all() { return { results: stmt.all(...args) }; },
+        _execForBatch() {
+          if (isRead) return { results: stmt.all(...args), success: true };
+          const res = stmt.run(...args);
+          return { results: [], success: true, meta: { changes: Number(res.changes) } };
+        },
+      };
+    }
+    return makeBound([]);
   }
   return { sql, prepare, get _tables() { return { webhookEvents: new Map(sql.prepare('SELECT * FROM x_webhook_events').all().map(row => [row.event_hash, row])) }; }, async batch(statements) {
     sql.exec('BEGIN');
-    try { const result = []; for (const stmt of statements) result.push(await stmt.run()); sql.exec('COMMIT'); return result; }
+    try { const result = []; for (const stmt of statements) result.push(typeof stmt._execForBatch === 'function' ? stmt._execForBatch() : await stmt.run()); sql.exec('COMMIT'); return result; }
     catch (error) { sql.exec('ROLLBACK'); throw error; }
   } };
 }

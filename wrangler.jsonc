@@ -7,7 +7,10 @@
     "crons": ["* * * * *"]
   },
   "observability": {
-    "enabled": true
+    "enabled": true,
+    "traces": {
+      "enabled": true
+    }
   },
   // Optional: Cloudflare Email Sending. Cheaper than Resend on Workers Paid
   // (3,000/month included, no 100/day cap) but the sending domain must be
@@ -53,6 +56,20 @@
       "database_name": "antigravity-resets",
       "database_id": "a0eec19c-ce3a-4a7f-bbc7-aa6ecee1bcb7",
       "migrations_dir": "migrations"
+    }
+  ],
+  "durable_objects": {
+    "bindings": [
+      {
+        "name": "LIVE_HUB",
+        "class_name": "LiveHub"
+      }
+    ]
+  },
+  "migrations": [
+    {
+      "tag": "v1",
+      "new_sqlite_classes": ["LiveHub"]
     }
   ]
 }

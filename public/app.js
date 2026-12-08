@@ -960,6 +960,13 @@ function render() {
 }
 
 let lastKnownLatestId = null;
+let lastKnownTotalResets = null;
+
+function setOnlineCount(count) {
+  if (Number.isInteger(count) && count >= 0) {
+    els.onlineCount.textContent = String(count);
+  }
+}
 
 async function fetchLiveStatus() {
   const statusRes = await fetch("/api/v1/status", { headers: { Accept: "application/json" } });
@@ -975,6 +982,9 @@ async function fetchLiveStatus() {
   const nextLatest = statusData.latest;
   const oldest = state.resets?.at(-1)?.timestamp ?? els.liveAnswer.dataset.oldestReset;
   const totalResets = statusData.stats?.totalResets ?? state.resets?.length ?? 0;
+  const resetsChanged =
+    (lastKnownLatestId !== null && nextLatest?.id && nextLatest.id !== lastKnownLatestId) ||
+    (lastKnownTotalResets !== null && totalResets !== lastKnownTotalResets);
   const liveAnswer = buildResetAnswer(
     { latest: nextLatest, oldest, total: totalResets },
     state.locale,
@@ -1006,6 +1016,7 @@ async function fetchLiveStatus() {
   if (nextLatest?.id) {
     lastKnownLatestId = nextLatest.id;
   }
+  lastKnownTotalResets = totalResets;
 
   state.stats = {
     latest: nextLatest,
@@ -1015,9 +1026,13 @@ async function fetchLiveStatus() {
   };
   state.thanksCount =
     (statusData.thanksCount ?? state.stats.latest?.thanksCount ?? 0) + pendingThanksDelta;
+  if (Number.isInteger(statusData.onlineCount)) {
+    setOnlineCount(statusData.onlineCount);
+  }
   state.hasLiveData = true;
   updateLiveAnswer(liveAnswer);
   render();
+  return { resetsChanged };
 }
 
 async function fetchResetHistory() {
@@ -1032,21 +1047,110 @@ async function fetchResetHistory() {
   renderAnnouncements();
 }
 
-async function pingPresence() {
-  try {
-    const res = await fetch("/api/v1/presence", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ sessionId: getSessionId() }),
-    });
-    if (res.ok) {
-      const data = await res.json();
-      const count = data.onlineCount;
-      els.onlineCount.textContent = Number.isInteger(count) && count >= 0 ? String(count) : "—";
+// Push-only live channel backed by the Cloudflare Durable Object WebSocket
+// Hibernation API (/api/v1/live). No HTTP polling — ever.
+let liveSocket = null;
+let wsPingTimer = null;
+let wsReconnectTimer = null;
+let wsReconnectAttempt = 0;
+
+function scheduleReconnect() {
+  if (wsReconnectTimer || document.visibilityState === "hidden") return;
+  const baseMs = Math.min(60000, 2000 * 2 ** wsReconnectAttempt);
+  const jitterMs = Math.floor(Math.random() * 1500);
+  wsReconnectAttempt = Math.min(wsReconnectAttempt + 1, 5);
+  wsReconnectTimer = setTimeout(() => {
+    wsReconnectTimer = null;
+    if (document.visibilityState !== "hidden") {
+      connectLiveSocket();
     }
-  } catch {
-    // non-fatal
+  }, baseMs + jitterMs);
+}
+
+function connectLiveSocket() {
+  if (typeof WebSocket === "undefined") return;
+  if (
+    liveSocket &&
+    (liveSocket.readyState === WebSocket.OPEN ||
+      liveSocket.readyState === WebSocket.CONNECTING)
+  ) {
+    return;
   }
+
+  const proto = location.protocol === "https:" ? "wss:" : "ws:";
+  let ws;
+  try {
+    ws = new WebSocket(`${proto}//${location.host}/api/v1/live`);
+  } catch {
+    return;
+  }
+  liveSocket = ws;
+
+  ws.addEventListener("open", () => {
+    wsReconnectAttempt = 0;
+    clearInterval(wsPingTimer);
+    // "ping" is auto-answered with "pong" at Cloudflare's edge without waking
+    // the hibernating Durable Object.
+    wsPingTimer = setInterval(() => {
+      if (ws.readyState === WebSocket.OPEN) {
+        try {
+          ws.send("ping");
+        } catch {
+          // close event will handle reconnect
+        }
+      }
+    }, 45000);
+  });
+
+  ws.addEventListener("message", (event) => {
+    if (event.data === "pong") return;
+    let msg;
+    try {
+      msg = JSON.parse(event.data);
+    } catch {
+      return;
+    }
+    if (!msg || typeof msg !== "object") return;
+
+    if (Number.isInteger(msg.onlineCount)) {
+      setOnlineCount(msg.onlineCount);
+    }
+    if (msg.type === "thanks_update") {
+      if (
+        Number.isInteger(msg.thanksCount) &&
+        (!msg.resetId || msg.resetId === state.stats.latest?.id)
+      ) {
+        state.thanksCount = msg.thanksCount + pendingThanksDelta;
+        renderAnimatedCount(state.thanksCount, true);
+      }
+      return;
+    }
+    if (msg.type === "status_update") {
+      fetchLiveStatus()
+        .then(({ resetsChanged }) => {
+          if (msg.resetsChanged || resetsChanged) {
+            return fetchResetHistory();
+          }
+        })
+        .catch(() => {});
+    }
+  });
+
+  const handleDisconnect = () => {
+    clearInterval(wsPingTimer);
+    wsPingTimer = null;
+    if (liveSocket === ws) liveSocket = null;
+    scheduleReconnect();
+  };
+
+  ws.addEventListener("close", handleDisconnect);
+  ws.addEventListener("error", () => {
+    try {
+      ws.close();
+    } catch {
+      // non-fatal
+    }
+  });
 }
 
 // Event bindings
@@ -1221,21 +1325,31 @@ els.heatmapScroll.addEventListener("scroll", hideCellTooltip, { passive: true })
 window.addEventListener("scroll", hideCellTooltip, { passive: true });
 
 applyTheme();
-pingPresence();
 fetchLiveStatus().catch(() => render());
 fetchResetHistory().catch(() => {});
+connectLiveSocket();
 
 setInterval(() => {
-  if (state.stats.latest) {
+  if (state.stats.latest && document.visibilityState !== "hidden") {
     els.latestRelative.textContent = formatRelative(state.stats.latest.timestamp);
   }
 }, 30000);
 
-setInterval(() => {
-  fetchLiveStatus().catch(() => {});
-  fetchResetHistory().catch(() => {});
-  pingPresence();
-}, 60000);
+document.addEventListener("visibilitychange", () => {
+  if (document.visibilityState === "visible") {
+    if (state.stats.latest) {
+      els.latestRelative.textContent = formatRelative(state.stats.latest.timestamp);
+    }
+    if (!liveSocket || liveSocket.readyState === WebSocket.CLOSED) {
+      if (wsReconnectTimer) {
+        clearTimeout(wsReconnectTimer);
+        wsReconnectTimer = null;
+      }
+      wsReconnectAttempt = 0;
+      connectLiveSocket();
+    }
+  }
+});
 
 // Register the service worker for offline assets and push delivery. It never
 // caches HTML or API responses, so locale pages and reset data stay live.
