@@ -54,6 +54,21 @@ async function payloadEtag(payload) {
   return `"${hex}"`;
 }
 
+function normalizeEtag(tag) {
+  return String(tag || "").trim().replace(/^W\//i, "");
+}
+
+function etagMatches(ifNoneMatch, etag) {
+  if (!ifNoneMatch || !etag) return false;
+  const target = normalizeEtag(etag);
+  return ifNoneMatch
+    .split(",")
+    .some((candidate) => {
+      const trimmed = candidate.trim();
+      return trimmed === "*" || normalizeEtag(trimmed) === target;
+    });
+}
+
 /**
  * A cacheable JSON response that honours If-None-Match, so repeat polls cost a
  * 304 instead of a body. Cache headers must still be sent on the 304, or the
@@ -66,7 +81,7 @@ async function payloadEtag(payload) {
 async function cachedJson(request, payload, status, headers) {
   const etag = await payloadEtag(payload);
   const common = { ...CORS_HEADERS, ...headers, ETag: etag };
-  if (request.headers.get("if-none-match") === etag) {
+  if (etagMatches(request.headers.get("if-none-match"), etag)) {
     return new Response(null, { status: 304, headers: common });
   }
   return new Response(JSON.stringify(payload), {
@@ -454,7 +469,7 @@ async function edgeCached(request, ttl, build, ctx) {
       const headers = new Headers(hit.headers);
       headers.set("X-Edge-Cache", "HIT");
       const hitEtag = headers.get("etag");
-      if (ifNoneMatch && hitEtag && ifNoneMatch === hitEtag) {
+      if (etagMatches(ifNoneMatch, hitEtag)) {
         return new Response(null, { status: 304, headers });
       }
       return new Response(hit.body, { status: hit.status, headers });

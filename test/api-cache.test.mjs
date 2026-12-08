@@ -25,7 +25,7 @@ test("a matching If-None-Match gets a bodiless 304 that keeps its cache headers"
   const first = await get("/api/v1/status");
   const etag = first.headers.get("etag");
 
-  const second = await get("/api/v1/status", { "If-None-Match": etag });
+  const second = await get("/api/v1/status", { "If-None-Match": `W/${etag}` });
   assert.equal(second.status, 304);
   assert.equal(second.body, null);
   assert.equal(second.headers.get("etag"), etag);
