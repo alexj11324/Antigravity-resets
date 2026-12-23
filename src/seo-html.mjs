@@ -19,6 +19,12 @@ import {
   SITE_NAME,
 } from "./seo-data.mjs";
 import { buildFaqEntries, buildLiveAnswer, renderJsonLdScript } from "./seo-jsonld.mjs";
+import {
+  SPONSORS,
+  splitSponsorsForRails,
+  sponsorHref,
+  sponsorTagline,
+} from "../public/assets/sponsors.js";
 
 const AVATAR_PATH = "/assets/varun-avatar.webp";
 
@@ -49,8 +55,6 @@ const UI_COPY_TARGETS = Object.freeze([
   ["#statLongestLabel", "statLongest"],
   ["#cliTipTitle", "cliTipTitle"],
   ["#cliTipDesc", "cliTipDesc"],
-  ["#advertiseTitle", "advertiseTitle"],
-  ["#advertiseDesc", "advertiseDesc"],
   ["#tipCornerLabel", "sponsorLabel"],
   ["#historyHeading", "historyHeading"],
   ["#legendRegular", "legendRegular"],
@@ -63,9 +67,84 @@ const UI_COPY_TARGETS = Object.freeze([
   ["#guideLink", "guideLink"],
   ["#historyLink", "historyLink"],
   ["#sponsorDialogTitle", "advertiseModalTitle"],
+  ["#sponsorDialogDesc", "advertiseModalDesc"],
+  ["#sponsorDialogNote", "advertiseModalNote"],
   ["#closeSponsorBtn", "close"],
   ["#emailSubmitBtn", "emailBtn"],
 ]);
+
+/**
+ * Render one clickable sponsor card backed by the first-party /sponsor/:slug
+ * redirect with UTM attribution and cookieless click tracking.
+ */
+export function renderSponsorCardHtml(
+  sponsor,
+  lang,
+  { placement = "inline", compact = false } = {},
+) {
+  const copy = copyFor(lang);
+  const href = sponsorHref(sponsor, { placement, locale: lang });
+  const tagline = sponsorTagline(sponsor, lang);
+  const label = copy.sponsorBadge || "Sponsor";
+  const slotAttr = placement === "inline" ? ' data-sponsor-slot="inline"' : "";
+  return [
+    `<a class="sponsor-card${compact ? " sponsor-card--compact" : ""}" href="${escapeHtml(href)}" target="_blank" rel="sponsored noopener" data-sponsor-slug="${escapeHtml(sponsor.slug)}" data-sponsor-placement="${escapeHtml(placement)}"${slotAttr}>`,
+    `<span class="sponsor-label">${escapeHtml(label)}</span>`,
+    `<span class="sponsor-logo"><img src="${escapeHtml(sponsor.logoUrl)}" alt="" width="40" height="40" loading="lazy" decoding="async" /></span>`,
+    `<span class="sponsor-copy"><strong>${escapeHtml(sponsor.name)}</strong><span>${escapeHtml(tagline)}</span></span>`,
+    "</a>",
+  ].join("");
+}
+
+/**
+ * Render the dashed "Advertise here" trigger card that opens #sponsorDialog.
+ */
+export function renderAdvertiseCardHtml(lang, { compact = false } = {}) {
+  const copy = copyFor(lang);
+  return [
+    `<button type="button" class="sponsor-card sponsor-card--advertise${compact ? " sponsor-card--compact" : ""}" data-action="open-sponsor-dialog">`,
+    '<span class="sponsor-advertise-mark" aria-hidden="true">+</span>',
+    `<span class="sponsor-copy"><strong>${escapeHtml(copy.advertiseTitle || "Advertise here")}</strong><span>${escapeHtml(copy.advertiseDesc || "")}</span></span>`,
+    "</button>",
+  ].join("");
+}
+
+/**
+ * In-flow spotlight sponsor container (desktop single rotating spotlight bar;
+ * mobile active sponsor + Advertise here).
+ */
+export function renderSponsorInlineHtml(lang, sponsors = SPONSORS) {
+  const { hasOpenSlot } = splitSponsorsForRails(sponsors);
+  const cards = sponsors.map((sponsor) =>
+    renderSponsorCardHtml(sponsor, lang, { placement: "inline", compact: true }),
+  );
+  if (hasOpenSlot) {
+    cards.push(renderAdvertiseCardHtml(lang, { compact: true }));
+  }
+  return cards.join("");
+}
+
+/**
+ * Fixed desktop side-rail sponsors (even indices on left, Advertise + odd on right).
+ */
+export function renderSponsorRailHtml(side, lang, sponsors = SPONSORS) {
+  const { left, right, hasOpenSlot } = splitSponsorsForRails(sponsors);
+  if (side === "left") {
+    return left
+      .map((sponsor) =>
+        renderSponsorCardHtml(sponsor, lang, { placement: "rail_left", compact: false }),
+      )
+      .join("");
+  }
+  const parts = [];
+  if (hasOpenSlot) {
+    parts.push(renderAdvertiseCardHtml(lang, { compact: right.length > 0 }));
+  }
+  for (const sponsor of right) {
+    parts.push(renderSponsorCardHtml(sponsor, lang, { placement: "rail_right", compact: false }));
+  }
+  return parts.join("");
+}
 
 /**
  * @param {Array<{q: string, a: string}>} entries
@@ -157,7 +236,7 @@ export function buildHeadHtml(data, lang, faqEntries) {
     `<link rel="alternate" hreflang="x-default" href="${SITE_ORIGIN}/" />`,
   ].join("");
   return [
-    `<script>window.__SSR_LANG__=${jsonForScript(lang)};</script>`,
+    `<script>window.__SSR_LANG__=${jsonForScript(lang)};window.__SPONSOR_COUNT__=${SPONSORS.length};</script>`,
     '<meta name="robots" content="index,follow,max-image-preview:large" />',
     `<link rel="canonical" href="${canonical}" />`,
     alternates,
@@ -329,6 +408,56 @@ export async function handleHtmlRequest(request, env, lang) {
     .on("#statLongestVal", {
       element(el) {
         el.setInnerContent(`${data.stats.longestWaitDays.toFixed(1)}${copy.daysSuffix || "d"}`);
+      },
+    })
+    .on("#sponsorInline", {
+      element(el) {
+        const html = renderSponsorInlineHtml(lang);
+        el.setAttribute("aria-label", copy.sponsoredProductAria || "Sponsored product");
+        if (html) {
+          el.removeAttribute("hidden");
+          el.setInnerContent(html, { html: true });
+        } else {
+          el.setAttribute("hidden", "");
+        }
+      },
+    })
+    .on("#sponsorRailLeft", {
+      element(el) {
+        const html = renderSponsorRailHtml("left", lang);
+        el.setAttribute("aria-label", copy.sponsoredProductsAria || "Sponsored products");
+        if (html) {
+          el.removeAttribute("hidden");
+          el.setInnerContent(html, { html: true });
+        } else {
+          el.setAttribute("hidden", "");
+        }
+      },
+    })
+    .on("#sponsorRailRight", {
+      element(el) {
+        const html = renderSponsorRailHtml("right", lang);
+        el.setAttribute("aria-label", copy.sponsoredProductsAria || "Sponsored products");
+        if (html) {
+          el.removeAttribute("hidden");
+          el.setInnerContent(html, { html: true });
+        } else {
+          el.setAttribute("hidden", "");
+        }
+      },
+    })
+    .on("#holidayTreeBtn", {
+      element(el) {
+        const tip = copy.holidayTreeTip || "Click to light up the holiday tree";
+        el.setAttribute("aria-label", tip);
+        el.setAttribute("title", tip);
+      },
+    })
+    .on("#snowToggleBtn", {
+      element(el) {
+        const tip = copy.holidaySnowOn || "Pause snowfall";
+        el.setAttribute("aria-label", tip);
+        el.setAttribute("title", tip);
       },
     })
     .on("#faqList", {

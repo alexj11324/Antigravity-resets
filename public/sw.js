@@ -4,12 +4,16 @@
 // request and are locale-specific; a cached copy would show the wrong language
 // and stale reset data.
 
-const CACHE = "ag-resets-v1";
+const CACHE = "ag-resets-v2";
 const PRECACHE = [
   "/styles.css",
   "/app.js",
   "/assets/i18n.js",
+  "/assets/sponsors.js",
+  "/assets/holiday.js",
   "/assets/varun-avatar.webp",
+  "/assets/sponsor-solem.webp",
+  "/assets/sponsor-readerpod.webp",
   "/favicon.png",
 ];
 

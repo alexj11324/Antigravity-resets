@@ -18,6 +18,7 @@ import { translatePendingResets } from "./translate.mjs";
 import { pingIndexNow } from "./indexnow.mjs";
 import { LiveHub, getLiveHubStub } from "./live-hub.mjs";
 import { cleanupExpiredPresence } from "./store.mjs";
+import { handleSponsorRedirect } from "./sponsors.mjs";
 
 export { LiveHub };
 
@@ -109,7 +110,7 @@ const app = {
     if (telegram.error) throw new Error("Telegram outbox drain failed");
     if (xPosts.error) throw new Error("X post delivery failed");
   },
-  async fetch(request, env, ctx) {
+  async fetch(request, env, ctx, { isHead = false } = {}) {
     const url = new URL(request.url);
     const { pathname } = url;
 
@@ -213,6 +214,15 @@ const app = {
       return stub.fetch(request);
     }
 
+    if (pathname.startsWith("/sponsor/")) {
+      const slug = pathname.slice("/sponsor/".length);
+      if (slug && !slug.includes("/") && request.method === "GET") {
+        const redirect = await handleSponsorRedirect(request, env, ctx, slug, { isHead });
+        if (redirect) return redirect;
+      }
+      return notFoundResponse();
+    }
+
     if (
       pathname.startsWith("/api/") ||
       pathname === "/feed.xml" ||
@@ -310,7 +320,9 @@ export default {
     // then drop the body. Answering 404 to HEAD would break uptime checks and
     // link validators that only ask for headers.
     if (request.method !== "HEAD") return app.fetch(request, env, ctx);
-    const response = await app.fetch(new Request(request, { method: "GET" }), env, ctx);
+    const response = await app.fetch(new Request(request, { method: "GET" }), env, ctx, {
+      isHead: true,
+    });
     return new Response(null, { status: response.status, headers: response.headers });
   },
 };

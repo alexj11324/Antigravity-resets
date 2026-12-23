@@ -9,6 +9,7 @@ export function createMemoryD1() {
   const emailSubs = new Map(); // email -> row
   const pushSubs = new Map(); // endpoint -> row
   const presence = new Map(); // session_id -> last_seen
+  const sponsorClicks = new Map(); // `${day}|${slug}|${placement}|${locale}` -> row
 
   function execute(sql, params = []) {
     const q = sql.replace(/\s+/g, " ").trim();
@@ -329,6 +330,30 @@ export function createMemoryD1() {
       return { meta: { changes: 1 } };
     }
 
+    if (/^INSERT INTO sponsor_clicks_daily/i.test(q)) {
+      const [day, slug, placement, locale, updated_at] = params;
+      const key = `${day}|${slug}|${placement}|${locale}`;
+      const existing = sponsorClicks.get(key);
+      if (existing) {
+        existing.clicks += 1;
+        existing.updated_at = updated_at;
+      } else {
+        sponsorClicks.set(key, { day, slug, placement, locale, clicks: 1, updated_at });
+      }
+      return { meta: { changes: 1 } };
+    }
+
+    if (/^SELECT day, slug, placement, locale, clicks FROM sponsor_clicks_daily/i.test(q)) {
+      const sinceDay = String(params[0] || "");
+      const rows = Array.from(sponsorClicks.values())
+        .filter((row) => row.day >= sinceDay)
+        .sort(
+          (a, b) =>
+            b.day.localeCompare(a.day) || b.clicks - a.clicks || a.slug.localeCompare(b.slug),
+        );
+      return { results: rows, first: rows[0] || null };
+    }
+
     throw new Error(`Unsupported memory D1 query: ${q}`);
   }
 
@@ -356,6 +381,6 @@ export function createMemoryD1() {
     // This adapter previews source storage only. Use Wrangler local D1 for
     // durable Telegram triggers, claims, delivery, and scheduled retries.
     _supportsTelegramOutbox: false,
-    _tables: { resets, announcedResets, webhookEvents, emailSubs, pushSubs, presence },
+    _tables: { resets, announcedResets, webhookEvents, emailSubs, pushSubs, presence, sponsorClicks },
   };
 }

@@ -7,6 +7,13 @@ import {
   detectLocale,
 } from "/assets/i18n.js";
 import { buildResetAnswer } from "/assets/live-answer.js";
+import {
+  SPONSORS,
+  splitSponsorsForRails,
+  sponsorHref,
+  sponsorTagline,
+} from "/assets/sponsors.js";
+import { createSnowController, resolveHolidayMode } from "/assets/holiday.js";
 
 const OFFICIAL_ACCOUNTS = {
   leadHandle: "@_mohansolo",
@@ -70,6 +77,7 @@ const els = {
   onlineLabel: document.getElementById("onlineLabel"),
   langBtn: document.getElementById("langBtn"),
   langDropdown: document.getElementById("langDropdown"),
+  snowToggleBtn: document.getElementById("snowToggleBtn"),
   themeBtn: document.getElementById("themeBtn"),
   themeIcon: document.getElementById("themeIcon"),
   subtitle: document.getElementById("subtitle"),
@@ -110,6 +118,8 @@ const els = {
   thanksLabel: document.getElementById("thanksLabel"),
   thanksCount: document.getElementById("thanksCount"),
   thanksFeedback: document.getElementById("thanksFeedback"),
+  holidayTreeBtn: document.getElementById("holidayTreeBtn"),
+  holidaySnowCanvas: document.getElementById("holidaySnowCanvas"),
   statResetsLabel: document.getElementById("statResetsLabel"),
   statResetsVal: document.getElementById("statResetsVal"),
   statAvgLabel: document.getElementById("statAvgLabel"),
@@ -120,9 +130,9 @@ const els = {
   tipCornerLabel: document.getElementById("tipCornerLabel"),
   cliTipTitle: document.getElementById("cliTipTitle"),
   cliTipDesc: document.getElementById("cliTipDesc"),
-  advertiseBtn: document.getElementById("advertiseBtn"),
-  advertiseTitle: document.getElementById("advertiseTitle"),
-  advertiseDesc: document.getElementById("advertiseDesc"),
+  sponsorInline: document.getElementById("sponsorInline"),
+  sponsorRailLeft: document.getElementById("sponsorRailLeft"),
+  sponsorRailRight: document.getElementById("sponsorRailRight"),
   historyHeading: document.getElementById("historyHeading"),
   legendRegular: document.getElementById("legendRegular"),
   legendBankedBtn: document.getElementById("legendBankedBtn"),
@@ -285,6 +295,152 @@ function applyTheme() {
   } else {
     els.themeIcon.innerHTML =
       '<path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"></path>';
+  }
+  snowController?.setTheme(state.theme);
+}
+
+const isHolidaySeason = resolveHolidayMode(new Date(), window.location.search);
+if (isHolidaySeason) {
+  document.documentElement.dataset.holiday = "christmas";
+} else {
+  delete document.documentElement.dataset.holiday;
+}
+
+function buildSponsorCardEl(sponsor, { placement, compact = false }) {
+  const c = t();
+  const a = document.createElement("a");
+  a.className = compact ? "sponsor-card sponsor-card--compact" : "sponsor-card";
+  a.href = sponsorHref(sponsor, { placement, locale: state.locale });
+  a.target = "_blank";
+  a.rel = "sponsored noopener";
+  a.dataset.sponsorSlug = sponsor.slug;
+  a.dataset.sponsorPlacement = placement;
+  if (placement === "inline") {
+    a.dataset.sponsorSlot = "inline";
+  }
+
+  const badge = document.createElement("span");
+  badge.className = "sponsor-label";
+  badge.textContent = c.sponsorBadge || "Sponsor";
+
+  const logoWrap = document.createElement("span");
+  logoWrap.className = "sponsor-logo";
+  const img = document.createElement("img");
+  img.src = sponsor.logoUrl;
+  img.alt = "";
+  img.width = 40;
+  img.height = 40;
+  img.loading = "lazy";
+  img.decoding = "async";
+  logoWrap.appendChild(img);
+
+  const copyWrap = document.createElement("span");
+  copyWrap.className = "sponsor-copy";
+  const title = document.createElement("strong");
+  title.textContent = sponsor.name;
+  const desc = document.createElement("span");
+  desc.textContent = sponsorTagline(sponsor, state.locale);
+  copyWrap.append(title, desc);
+
+  a.append(badge, logoWrap, copyWrap);
+  return a;
+}
+
+function buildAdvertiseCardEl({ compact = false } = {}) {
+  const c = t();
+  const btn = document.createElement("button");
+  btn.type = "button";
+  btn.className = compact
+    ? "sponsor-card sponsor-card--advertise sponsor-card--compact"
+    : "sponsor-card sponsor-card--advertise";
+  btn.dataset.action = "open-sponsor-dialog";
+
+  const mark = document.createElement("span");
+  mark.className = "sponsor-advertise-mark";
+  mark.setAttribute("aria-hidden", "true");
+  mark.textContent = "+";
+
+  const copyWrap = document.createElement("span");
+  copyWrap.className = "sponsor-copy";
+  const title = document.createElement("strong");
+  title.textContent = c.advertiseTitle;
+  const desc = document.createElement("span");
+  desc.textContent = c.advertiseDesc;
+  copyWrap.append(title, desc);
+
+  btn.append(mark, copyWrap);
+  return btn;
+}
+
+function renderSponsors() {
+  const c = t();
+  const { left, right, hasOpenSlot } = splitSponsorsForRails(SPONSORS);
+
+  if (els.sponsorInline) {
+    els.sponsorInline.setAttribute("aria-label", c.sponsoredProductAria || "Sponsored product");
+    const nodes = SPONSORS.map((sponsor) =>
+      buildSponsorCardEl(sponsor, { placement: "inline", compact: true }),
+    );
+    if (hasOpenSlot) nodes.push(buildAdvertiseCardEl({ compact: true }));
+    els.sponsorInline.replaceChildren(...nodes);
+    els.sponsorInline.hidden = nodes.length === 0;
+  }
+
+  if (els.sponsorRailLeft) {
+    els.sponsorRailLeft.setAttribute("aria-label", c.sponsoredProductsAria || "Sponsored products");
+    const nodes = left.map((sponsor) =>
+      buildSponsorCardEl(sponsor, { placement: "rail_left", compact: false }),
+    );
+    els.sponsorRailLeft.replaceChildren(...nodes);
+    els.sponsorRailLeft.hidden = nodes.length === 0;
+  }
+
+  if (els.sponsorRailRight) {
+    els.sponsorRailRight.setAttribute("aria-label", c.sponsoredProductsAria || "Sponsored products");
+    const nodes = [];
+    if (hasOpenSlot) nodes.push(buildAdvertiseCardEl({ compact: right.length > 0 }));
+    for (const sponsor of right) {
+      nodes.push(buildSponsorCardEl(sponsor, { placement: "rail_right", compact: false }));
+    }
+    els.sponsorRailRight.replaceChildren(...nodes);
+    els.sponsorRailRight.hidden = nodes.length === 0;
+  }
+}
+
+function resolveInlinePlacement() {
+  return window.matchMedia("(min-width: 1024px)").matches ? "inline_desktop" : "inline_mobile";
+}
+
+function trackClientSponsorClick(slug, placement) {
+  try {
+    window.dispatchEvent(
+      new CustomEvent("antigravity:sponsor_click", {
+        detail: { slug, placement, locale: state.locale },
+      }),
+    );
+    window.umami?.track?.("Sponsor clicked", { sponsor: slug, placement, locale: state.locale });
+    window.plausible?.("Sponsor clicked", { props: { sponsor: slug, placement, locale: state.locale } });
+    window.posthog?.capture?.("sponsor_clicked", { sponsor: slug, placement, locale: state.locale });
+  } catch {
+    // optional client analytics must never block outbound navigation
+  }
+}
+
+function syncHolidayControls() {
+  if (!isHolidaySeason) return;
+  const c = t();
+  if (els.holidayTreeBtn) {
+    const tip = c.holidayTreeTip || "Click to light up the holiday tree";
+    els.holidayTreeBtn.setAttribute("aria-label", tip);
+    els.holidayTreeBtn.setAttribute("title", tip);
+  }
+  if (els.snowToggleBtn && snowController) {
+    const active = snowController.isRunning();
+    const label = active ? c.holidaySnowOn || "Pause snowfall" : c.holidaySnowOff || "Let it snow";
+    els.snowToggleBtn.setAttribute("aria-pressed", String(active));
+    els.snowToggleBtn.setAttribute("aria-label", label);
+    els.snowToggleBtn.setAttribute("title", label);
+    els.snowToggleBtn.classList.toggle("is-snow-active", active);
   }
 }
 
@@ -652,6 +808,9 @@ function renderFeedbackMessages() {
 
 // Clean per-click floating sticker burst + per-digit rolling counter matching codex-resets.com
 const reducedMotionQuery = window.matchMedia("(prefers-reduced-motion: reduce)");
+const snowController = isHolidaySeason
+  ? createSnowController(els.holidaySnowCanvas, { reducedMotionQuery })
+  : null;
 
 function renderAnimatedCount(value, animate = true) {
   const formatted = Number(value).toLocaleString();
@@ -679,10 +838,13 @@ function renderAnimatedCount(value, animate = true) {
   }
 }
 
-function spawnStickerBurst() {
+function spawnStickerBurst(customPool = null) {
   if (reducedMotionQuery.matches) return;
   const c = t();
-  const pool = ["+1", "🙏", c.thanksBurstWord || "thx", "🧡", "avatar", "avatar"];
+  const defaultPool = isHolidaySeason
+    ? ["+1", "🙏", "🎄", "🎁", "❄️", "🔔", c.thanksBurstWord || "thx", "avatar", "avatar"]
+    : ["+1", "🙏", c.thanksBurstWord || "thx", "🧡", "avatar", "avatar"];
+  const pool = customPool || defaultPool;
   const pick = pool[Math.floor(Math.random() * pool.length)];
   const isAvatar = pick === "avatar";
 
@@ -925,8 +1087,8 @@ function render() {
   els.tipCornerLabel.textContent = c.sponsorLabel;
   els.cliTipTitle.textContent = c.cliTipTitle;
   els.cliTipDesc.textContent = c.cliTipDesc;
-  els.advertiseTitle.textContent = c.advertiseTitle;
-  els.advertiseDesc.textContent = c.advertiseDesc;
+  renderSponsors();
+  syncHolidayControls();
 
   els.historyHeading.textContent = c.historyHeading;
   els.legendRegular.textContent = c.legendRegular;
@@ -1318,13 +1480,70 @@ els.toggleAllBtn.addEventListener("click", () => {
   renderAnnouncements();
 });
 
-els.advertiseBtn.addEventListener("click", () => els.sponsorDialog.showModal());
+// Sponsor dialogs (desktop right rail + mobile inline) and outbound placement refinement
+document.addEventListener("click", (e) => {
+  const trigger = e.target instanceof Element ? e.target.closest('[data-action="open-sponsor-dialog"]') : null;
+  if (trigger) {
+    els.sponsorDialog.showModal();
+    return;
+  }
+  const sponsorLink = e.target instanceof Element ? e.target.closest("a[data-sponsor-slug]") : null;
+  if (sponsorLink) {
+    const slug = sponsorLink.dataset.sponsorSlug;
+    let placement = sponsorLink.dataset.sponsorPlacement || "inline";
+    if (sponsorLink.dataset.sponsorSlot === "inline") {
+      placement = resolveInlinePlacement();
+      sponsorLink.href = sponsorHref({ slug }, { placement, locale: state.locale });
+      sponsorLink.dataset.sponsorPlacement = placement;
+    }
+    trackClientSponsorClick(slug, placement);
+  }
+});
+
+// Refine inline placement before middle-click/right-click context menus too
+document.addEventListener(
+  "pointerdown",
+  (e) => {
+    const sponsorLink =
+      e.target instanceof Element ? e.target.closest('a[data-sponsor-slot="inline"]') : null;
+    if (!sponsorLink) return;
+    const slug = sponsorLink.dataset.sponsorSlug;
+    const placement = resolveInlinePlacement();
+    sponsorLink.href = sponsorHref({ slug }, { placement, locale: state.locale });
+    sponsorLink.dataset.sponsorPlacement = placement;
+  },
+  { passive: true },
+);
+
 els.closeSponsorBtn.addEventListener("click", () => els.sponsorDialog.close());
+els.sponsorDialog.addEventListener("click", (e) => {
+  if (e.target === els.sponsorDialog) els.sponsorDialog.close();
+});
+
+if (els.snowToggleBtn && snowController) {
+  els.snowToggleBtn.addEventListener("click", () => {
+    snowController.toggle();
+    syncHolidayControls();
+  });
+}
+
+if (els.holidayTreeBtn && isHolidaySeason) {
+  els.holidayTreeBtn.addEventListener("click", () => {
+    const lit = !els.holidayTreeBtn.classList.contains("is-lit");
+    els.holidayTreeBtn.classList.toggle("is-lit", lit);
+    els.holidayTreeBtn.setAttribute("aria-pressed", String(lit));
+    const c = t();
+    const greeting = c.holidayGreeting || "Merry Xmas!";
+    spawnStickerBurst([greeting, "🎄", "⭐"]);
+    spawnStickerBurst(["🎁", "❄️", "🔔"]);
+  });
+}
 
 els.heatmapScroll.addEventListener("scroll", hideCellTooltip, { passive: true });
 window.addEventListener("scroll", hideCellTooltip, { passive: true });
 
 applyTheme();
+syncHolidayControls();
 fetchLiveStatus().catch(() => render());
 fetchResetHistory().catch(() => {});
 connectLiveSocket();

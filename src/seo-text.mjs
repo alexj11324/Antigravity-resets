@@ -359,6 +359,7 @@ export function renderRobots() {
     contentSignal,
     "Allow: /",
     "Disallow: /api/v1/admin/",
+    "Disallow: /sponsor/",
     "",
     `Sitemap: ${SITE_ORIGIN}/sitemap.xml`,
     "",

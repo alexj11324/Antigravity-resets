@@ -15,6 +15,7 @@ import {
 } from "./store.mjs";
 import { translatePendingResets } from "./translate.mjs";
 import { getLiveOnlineCount, publishLiveEvent } from "./live-hub.mjs";
+import { getSponsorClickStats } from "./sponsors.mjs";
 
 const CORS_HEADERS = {
   "Access-Control-Allow-Origin": "*",
@@ -1016,6 +1017,16 @@ async function handleApiRequestUncached(request, env, ctx) {
     const pending = scheduleBackground(ctx, push);
     if (pending) await pending;
     return json({ ok: true, reset: record }, 201);
+  }
+
+  // GET /api/v1/admin/sponsors/stats — cookieless aggregate outbound sponsor click counts
+  if (pathname === "/api/v1/admin/sponsors/stats" && request.method === "GET") {
+    const denied = requireAdmin(request, env);
+    if (denied) return denied;
+    const rawDays = Number(url.searchParams.get("days"));
+    const days = Number.isInteger(rawDays) ? rawDays : 30;
+    const stats = await getSponsorClickStats(env.DB, { days });
+    return json({ ok: true, ...stats });
   }
 
   // POST /api/v1/admin/translate — run the translation backfill immediately

@@ -81,7 +81,9 @@
             The site runs on Cloudflare Workers with a Cloudflare D1 database, and alert email is
             delivered through a transactional email provider. Those providers process requests and
             deliver mail on our behalf and have their own privacy terms. Aggregate traffic analytics
-            are cookieless.
+            are cookieless. Outbound sponsor links pass through a first-party redirect that records
+            aggregate daily click totals by sponsor, placement, and page language without storing
+            cookies, IP addresses, or personal identifiers.
           </p>
         </section>
 

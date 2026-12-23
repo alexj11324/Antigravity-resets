@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="en" data-theme="light">
+<html lang="en" data-theme="light" data-inline-sponsor="0">
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
@@ -50,19 +50,115 @@
       crossorigin
     />
     <link rel="stylesheet" href="/styles.css" />
+    <script>
+      (function () {
+        try {
+          var root = document.documentElement;
+          var savedTheme = localStorage.getItem("ag_theme");
+          if (savedTheme === "dark" || savedTheme === "light") {
+            root.setAttribute("data-theme", savedTheme);
+          }
+          var n = Number(window.__SPONSOR_COUNT__) || 2;
+          if (n > 1) {
+            var key = "ag_inline_sponsor_idx";
+            var prev = sessionStorage.getItem(key);
+            var idx = prev === null ? Math.floor(Math.random() * n) : (Number(prev) + 1) % n;
+            if (!Number.isInteger(idx) || idx < 0 || idx >= n) idx = 0;
+            sessionStorage.setItem(key, String(idx));
+            root.dataset.inlineSponsor = String(idx);
+          }
+          var params = new URLSearchParams(location.search);
+          var override = (params.get("holiday") || "").trim().toLowerCase();
+          var now = new Date();
+          var m = now.getMonth();
+          var d = now.getDate();
+          var inWindow = (m === 11 && d >= 20) || (m === 0 && d <= 3);
+          var showChristmas =
+            override === "off" || override === "0" || override === "false"
+              ? false
+              : override === "christmas" || override === "xmas" || override === "1"
+                ? true
+                : inWindow;
+          if (showChristmas) root.dataset.holiday = "christmas";
+        } catch (e) {}
+      })();
+    </script>
   </head>
   <body>
+    <!-- Festive Christmas string lights (Dec 20 – Jan 3 only) -->
+    <div class="holiday-lights" aria-hidden="true">
+      <svg width="2400" height="30" viewBox="0 0 2400 30" focusable="false">
+        <path
+          class="holiday-wire"
+          d="M0 4 Q60 22 120 5 T240 5 T360 5 T480 5 T600 5 T720 5 T840 5 T960 5 T1080 5 T1200 5 T1320 5 T1440 5 T1560 5 T1680 5 T1800 5 T1920 5 T2040 5 T2160 5 T2280 5 T2400 5"
+          fill="none"
+        />
+        <g class="holiday-bulbs">
+          <circle class="holiday-bulb bulb-coral" cx="60" cy="16" r="4.5" />
+          <circle class="holiday-bulb bulb-gold" cx="180" cy="11" r="4.5" />
+          <circle class="holiday-bulb bulb-green" cx="300" cy="16" r="4.5" />
+          <circle class="holiday-bulb bulb-blue" cx="420" cy="11" r="4.5" />
+          <circle class="holiday-bulb bulb-pink" cx="540" cy="16" r="4.5" />
+          <circle class="holiday-bulb bulb-gold" cx="660" cy="11" r="4.5" />
+          <circle class="holiday-bulb bulb-coral" cx="780" cy="16" r="4.5" />
+          <circle class="holiday-bulb bulb-green" cx="900" cy="11" r="4.5" />
+          <circle class="holiday-bulb bulb-blue" cx="1020" cy="16" r="4.5" />
+          <circle class="holiday-bulb bulb-pink" cx="1140" cy="11" r="4.5" />
+          <circle class="holiday-bulb bulb-gold" cx="1260" cy="16" r="4.5" />
+          <circle class="holiday-bulb bulb-coral" cx="1380" cy="11" r="4.5" />
+          <circle class="holiday-bulb bulb-green" cx="1500" cy="16" r="4.5" />
+          <circle class="holiday-bulb bulb-blue" cx="1620" cy="11" r="4.5" />
+          <circle class="holiday-bulb bulb-pink" cx="1740" cy="16" r="4.5" />
+          <circle class="holiday-bulb bulb-gold" cx="1860" cy="11" r="4.5" />
+          <circle class="holiday-bulb bulb-coral" cx="1980" cy="16" r="4.5" />
+          <circle class="holiday-bulb bulb-green" cx="2100" cy="11" r="4.5" />
+          <circle class="holiday-bulb bulb-blue" cx="2220" cy="16" r="4.5" />
+          <circle class="holiday-bulb bulb-pink" cx="2340" cy="11" r="4.5" />
+        </g>
+      </svg>
+    </div>
+
+    <div class="sponsor-layout">
     <div class="page">
       <header class="top-header">
         <div class="brand-group">
-          <div class="avatar-ring">
-            <img
-              id="brandAvatar"
-              src="/assets/varun-avatar.webp"
-              alt="Varun Mohan, the Antigravity team lead"
-              width="52"
-              height="52"
-            />
+          <div class="avatar-wrap">
+            <div class="avatar-ring">
+              <img
+                id="brandAvatar"
+                src="/assets/varun-avatar.webp"
+                alt="Varun Mohan, the Antigravity team lead"
+                width="52"
+                height="52"
+              />
+            </div>
+            <svg class="holiday-santa-hat" viewBox="0 0 48 38" aria-hidden="true" focusable="false">
+              <path
+                d="M7 28 C11 10, 27 4, 40 13 C32 15, 29 20, 31 28 Z"
+                fill="#ff5c2b"
+                stroke="var(--border)"
+                stroke-width="2.6"
+                stroke-linejoin="round"
+              />
+              <rect
+                x="4"
+                y="24"
+                width="31"
+                height="9"
+                rx="4.5"
+                fill="#fffdf7"
+                stroke="var(--border)"
+                stroke-width="2.4"
+              />
+              <circle
+                cx="41"
+                cy="14"
+                r="5.2"
+                fill="#fffdf7"
+                stroke="var(--border)"
+                stroke-width="2.4"
+              />
+            </svg>
           </div>
           <h1 id="siteTitle" class="brand-title">Antigravity Resets</h1>
         </div>
@@ -104,6 +200,20 @@
               <path d="M18.244 2.25h3.308l-7.227 8.26 8.502 11.24H16.17l-5.214-6.817L4.99 21.75H1.68l7.73-8.835L1.254 2.25H8.08l4.713 6.231zm-1.161 17.52h1.833L7.084 4.126H5.117z"></path>
             </svg>
           </a>
+
+          <button
+            id="snowToggleBtn"
+            type="button"
+            class="icon-btn holiday-snow-btn"
+            aria-label="Pause snowfall"
+            aria-pressed="true"
+            title="Pause snowfall"
+          >
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M12 2v20M2 12h20M4.93 4.93l14.14 14.14M19.07 4.93L4.93 19.07"></path>
+              <path d="M9.5 4.5L12 7l2.5-2.5M9.5 19.5L12 17l2.5 2.5M4.5 9.5L7 12l-2.5 2.5M19.5 9.5L17 12l2.5 2.5"></path>
+            </svg>
+          </button>
 
           <button
             id="themeBtn"
@@ -210,6 +320,25 @@
         </section>
 
         <section id="heroCard" class="hero-card" aria-labelledby="latestKicker">
+          <svg class="holiday-holly" viewBox="0 0 64 40" aria-hidden="true" focusable="false">
+            <path
+              d="M32 22 C24 10, 10 10, 4 19 C10 22, 13 28, 19 30 C25 32, 29 27, 32 22 Z"
+              fill="#22c55e"
+              stroke="var(--border)"
+              stroke-width="2.2"
+              stroke-linejoin="round"
+            />
+            <path
+              d="M32 22 C40 10, 54 10, 60 19 C54 22, 51 28, 45 30 C39 32, 35 27, 32 22 Z"
+              fill="#16a34a"
+              stroke="var(--border)"
+              stroke-width="2.2"
+              stroke-linejoin="round"
+            />
+            <circle cx="28" cy="24" r="4.3" fill="#ff5c2b" stroke="var(--border)" stroke-width="2" />
+            <circle cx="36" cy="24" r="4.3" fill="#ff5c2b" stroke="var(--border)" stroke-width="2" />
+            <circle cx="32" cy="18" r="4.3" fill="#ff5c2b" stroke="var(--border)" stroke-width="2" />
+          </svg>
           <div class="hero-main">
             <p id="latestKicker" class="mono-kicker">LATEST ANTIGRAVITY RESET</p>
             <div class="hero-time-wrap">
@@ -235,6 +364,81 @@
           </div>
 
           <div class="hero-side">
+            <button
+              id="holidayTreeBtn"
+              type="button"
+              class="holiday-tree-btn"
+              aria-pressed="false"
+              aria-label="Click to light up the holiday tree"
+              title="Click to light up the holiday tree"
+            >
+              <svg viewBox="0 0 84 96" aria-hidden="true" focusable="false">
+                <g class="tree-star-glow">
+                  <circle cx="42" cy="13" r="11" fill="#ffd84d" opacity="0.32" />
+                </g>
+                <polygon
+                  class="tree-star"
+                  points="42,3 45,10 52,10.5 46.8,15 48.4,22 42,18.2 35.6,22 37.2,15 32,10.5 39,10"
+                  fill="#ffd84d"
+                  stroke="var(--border)"
+                  stroke-width="2.2"
+                  stroke-linejoin="round"
+                />
+                <path
+                  d="M42 18 L63 44 H21 Z"
+                  fill="#22c55e"
+                  stroke="var(--border)"
+                  stroke-width="2.4"
+                  stroke-linejoin="round"
+                />
+                <path
+                  d="M42 32 L69 62 H15 Z"
+                  fill="#16a34a"
+                  stroke="var(--border)"
+                  stroke-width="2.4"
+                  stroke-linejoin="round"
+                />
+                <path
+                  d="M42 47 L75 78 H9 Z"
+                  fill="#22c55e"
+                  stroke="var(--border)"
+                  stroke-width="2.4"
+                  stroke-linejoin="round"
+                />
+                <rect
+                  x="36"
+                  y="78"
+                  width="12"
+                  height="12"
+                  rx="2.5"
+                  fill="#9a5b32"
+                  stroke="var(--border)"
+                  stroke-width="2.2"
+                />
+                <!-- Gift box -->
+                <rect
+                  x="53"
+                  y="76"
+                  width="16"
+                  height="14"
+                  rx="2.5"
+                  fill="#ff5c2b"
+                  stroke="var(--border)"
+                  stroke-width="2.1"
+                />
+                <path d="M61 76 V90 M53 83 H69" stroke="#ffd84d" stroke-width="2.6" />
+                <!-- Ornaments -->
+                <circle class="tree-ornament orn-a" cx="38" cy="36" r="3.4" fill="#ff5c2b" stroke="var(--border)" stroke-width="1.6" />
+                <circle class="tree-ornament orn-b" cx="48" cy="40" r="3.2" fill="#ffd84d" stroke="var(--border)" stroke-width="1.6" />
+                <circle class="tree-ornament orn-c" cx="31" cy="54" r="3.6" fill="#a5dcff" stroke="var(--border)" stroke-width="1.6" />
+                <circle class="tree-ornament orn-a" cx="45" cy="55" r="3.4" fill="#ffb9cc" stroke="var(--border)" stroke-width="1.6" />
+                <circle class="tree-ornament orn-b" cx="56" cy="56" r="3.2" fill="#ff5c2b" stroke="var(--border)" stroke-width="1.6" />
+                <circle class="tree-ornament orn-c" cx="24" cy="70" r="3.6" fill="#ffd84d" stroke="var(--border)" stroke-width="1.6" />
+                <circle class="tree-ornament orn-a" cx="41" cy="69" r="3.6" fill="#ff5c2b" stroke="var(--border)" stroke-width="1.6" />
+                <circle class="tree-ornament orn-b" cx="58" cy="70" r="3.4" fill="#a5dcff" stroke="var(--border)" stroke-width="1.6" />
+              </svg>
+            </button>
+
             <button id="thanksBtn" type="button" class="thanks-card-btn">
               <span class="thanks-emoji" aria-hidden="true">🙏</span>
               <span id="thanksLabel" class="thanks-text">thanks</span>
@@ -261,7 +465,9 @@
           </article>
         </section>
 
-        <section class="banner-stack" aria-label="Quota check tip and sponsorship">
+        <section class="banner-stack" aria-label="Sponsorship and quota check tip">
+          <div id="sponsorInline" class="sponsor-inline" aria-label="Sponsored product"></div>
+
           <div class="banner-card">
             <div class="banner-icon cli-icon" aria-hidden="true">
               <span>/&gt;</span>
@@ -274,14 +480,6 @@
             </div>
             <span id="tipCornerLabel" class="corner-tag">TIP</span>
           </div>
-
-          <button id="advertiseBtn" type="button" class="banner-card banner-dashed">
-            <div class="banner-icon plus-icon" aria-hidden="true">+</div>
-            <div class="banner-copy">
-              <strong id="advertiseTitle">Advertise here</strong>
-              <span id="advertiseDesc">Reach developers building with Google Antigravity.</span>
-            </div>
-          </button>
         </section>
 
         <section id="historySection" class="section-block" aria-labelledby="historyHeading">
@@ -371,6 +569,11 @@
         </nav>
       </footer>
     </div>
+    <aside id="sponsorRailLeft" class="sponsor-rail sponsor-rail--left" aria-label="Sponsored products"></aside>
+    <aside id="sponsorRailRight" class="sponsor-rail sponsor-rail--right" aria-label="Sponsored products"></aside>
+    </div>
+
+    <canvas id="holidaySnowCanvas" class="holiday-snow-canvas" aria-hidden="true" hidden></canvas>
 
     <!-- Floating dark cell tooltip anchored above hovered/focused heatmap cells -->
     <div id="cellTooltip" class="floating-dark-tip cell-tip" role="tooltip" hidden></div>
@@ -379,7 +582,13 @@
       <h3 id="sponsorDialogTitle">Sponsor Antigravity Resets</h3>
       <p id="sponsorDialogDesc"></p>
       <p id="sponsorDialogNote" class="dialog-note"></p>
-      <p><a class="text-link" href="mailto:ads@antigravity-resets.com">ads@antigravity-resets.com</a></p>
+      <p>
+        <a
+          class="text-link"
+          href="mailto:ads@antigravity-resets.com?subject=Sponsorship%20on%20Antigravity%20Resets"
+          >ads@antigravity-resets.com</a
+        >
+      </p>
       <div class="dialog-actions">
         <button id="closeSponsorBtn" type="button" class="pill-btn yellow-btn">Close</button>
       </div>
