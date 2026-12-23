@@ -1,6 +1,7 @@
 // Seasonal Christmas effects (Dec 20 through Jan 3 inclusive, local time).
-// Zero external dependencies, honors prefers-reduced-motion, and stays completely
-// dormant outside the holiday window.
+// Atmospheric depth-of-field bokeh snowfall rendered behind content cards,
+// zero external dependencies, honors prefers-reduced-motion, and stays
+// completely dormant outside the holiday window.
 
 const STORAGE_KEY = "ag_holiday_snow";
 
@@ -33,7 +34,9 @@ export function resolveHolidayMode(now = new Date(), search = "") {
 }
 
 /**
- * Lightweight, theme-aware falling snow canvas controller.
+ * Realistic, soft-bokeh depth-of-field falling snow controller.
+ * Uses pre-rendered offscreen soft-glow sprites so every frame is GPU-light
+ * and looks naturally atmospheric instead of harsh hard-edged dots or asterisks.
  */
 export function createSnowController(canvas, { reducedMotionQuery } = {}) {
   if (!canvas) {
@@ -68,27 +71,89 @@ export function createSnowController(canvas, { reducedMotionQuery } = {}) {
   let lastTs = 0;
   let theme = document.documentElement.getAttribute("data-theme") || "light";
 
+  // Pre-rendered soft radial bokeh sprites (far / mid / foreground soft glow)
+  let sprites = [];
+
+  function buildSprites() {
+    sprites = [0, 1, 2].map((layer) => {
+      const size = layer === 2 ? 40 : layer === 1 ? 26 : 16;
+      const off = document.createElement("canvas");
+      off.width = size;
+      off.height = size;
+      const octx = off.getContext("2d");
+      if (!octx) return off;
+      const half = size / 2;
+      const grad = octx.createRadialGradient(half, half, 0, half, half, half);
+
+      if (theme === "dark") {
+        // Warm moonlit snow glow on dark background
+        if (layer === 2) {
+          grad.addColorStop(0, "rgba(255, 250, 240, 0.55)");
+          grad.addColorStop(0.45, "rgba(246, 240, 228, 0.22)");
+          grad.addColorStop(1, "rgba(246, 240, 228, 0)");
+        } else {
+          grad.addColorStop(0, "rgba(255, 252, 245, 0.95)");
+          grad.addColorStop(0.45, "rgba(246, 240, 228, 0.45)");
+          grad.addColorStop(1, "rgba(246, 240, 228, 0)");
+        }
+      } else {
+        // Delicate frosted white core with soft cool winter-blue halo on warm cream
+        if (layer === 2) {
+          grad.addColorStop(0, "rgba(255, 255, 255, 0.85)");
+          grad.addColorStop(0.5, "rgba(186, 214, 232, 0.32)");
+          grad.addColorStop(1, "rgba(186, 214, 232, 0)");
+        } else {
+          grad.addColorStop(0, "rgba(255, 255, 255, 0.98)");
+          grad.addColorStop(0.55, "rgba(162, 196, 220, 0.42)");
+          grad.addColorStop(1, "rgba(162, 196, 220, 0)");
+        }
+      }
+
+      octx.fillStyle = grad;
+      octx.fillRect(0, 0, size, size);
+      return off;
+    });
+  }
+
   function targetFlakeCount() {
-    if (width <= 640) return 26;
-    if (width <= 1200) return 40;
-    return 54;
+    if (width <= 640) return 34;
+    if (width <= 1200) return 56;
+    return 78;
   }
 
   function makeFlake(randomY = false) {
-    const depth = 0.45 + Math.random() * 0.55; // 0.45..1.0
-    const isCrystal = Math.random() < 0.32;
+    // 55% distant fine snow, 33% mid snow, 12% soft foreground bokeh
+    const roll = Math.random();
+    const layer = roll < 0.55 ? 0 : roll < 0.88 ? 1 : 2;
+    const radius =
+      layer === 0
+        ? 2.2 + Math.random() * 2.0
+        : layer === 1
+          ? 4.0 + Math.random() * 3.2
+          : 7.5 + Math.random() * 5.0;
+    const speedY =
+      layer === 0
+        ? 14 + Math.random() * 14
+        : layer === 1
+          ? 24 + Math.random() * 18
+          : 34 + Math.random() * 20;
+    const alpha =
+      layer === 0
+        ? 0.35 + Math.random() * 0.25
+        : layer === 1
+          ? 0.5 + Math.random() * 0.3
+          : 0.28 + Math.random() * 0.24;
+
     return {
+      layer,
       x: Math.random() * width,
-      y: randomY ? Math.random() * height : -12 - Math.random() * 36,
-      r: (isCrystal ? 3.2 : 1.9) + depth * (isCrystal ? 2.6 : 2.1),
-      speedY: 18 + depth * 32,
-      driftAmp: 12 + depth * 22,
-      driftFreq: 0.35 + Math.random() * 0.55,
+      y: randomY ? Math.random() * height : -radius * 2 - Math.random() * 48,
+      r: radius,
+      speedY,
+      swayAmp: 8 + layer * 8 + Math.random() * 10,
+      swayFreq: 0.28 + Math.random() * 0.42,
       phase: Math.random() * Math.PI * 2,
-      spin: (Math.random() - 0.5) * 0.7,
-      angle: Math.random() * Math.PI * 2,
-      opacity: 0.28 + depth * 0.36,
-      isCrystal,
+      alpha,
     };
   }
 
@@ -107,55 +172,6 @@ export function createSnowController(canvas, { reducedMotionQuery } = {}) {
     if (flakes.length > desired) flakes.length = desired;
   }
 
-  function drawCrystal(x, y, r, angle, alpha) {
-    ctx.save();
-    ctx.translate(x, y);
-    ctx.rotate(angle);
-    ctx.lineCap = "round";
-
-    // Subtle ink/ice halo on warm cream light background so snowflakes remain
-    // delicately visible without hurting text contrast.
-    if (theme === "dark") {
-      ctx.strokeStyle = `rgba(246, 240, 228, ${alpha})`;
-      ctx.lineWidth = 1.25;
-    } else {
-      ctx.strokeStyle = `rgba(92, 134, 168, ${Math.min(0.42, alpha * 0.52)})`;
-      ctx.lineWidth = 2.2;
-      drawStarArms(r);
-      ctx.strokeStyle = `rgba(255, 255, 255, ${Math.min(0.95, alpha + 0.15)})`;
-      ctx.lineWidth = 1.25;
-    }
-    drawStarArms(r);
-    ctx.restore();
-  }
-
-  function drawStarArms(r) {
-    ctx.beginPath();
-    for (let i = 0; i < 3; i++) {
-      const a = (i * Math.PI) / 3;
-      const dx = Math.cos(a) * r;
-      const dy = Math.sin(a) * r;
-      ctx.moveTo(-dx, -dy);
-      ctx.lineTo(dx, dy);
-    }
-    ctx.stroke();
-  }
-
-  function drawDot(x, y, r, alpha) {
-    ctx.beginPath();
-    ctx.arc(x, y, r, 0, Math.PI * 2);
-    if (theme === "dark") {
-      ctx.fillStyle = `rgba(246, 240, 228, ${alpha * 0.85})`;
-      ctx.fill();
-    } else {
-      ctx.fillStyle = `rgba(255, 255, 255, ${Math.min(0.95, alpha + 0.15)})`;
-      ctx.fill();
-      ctx.lineWidth = 1;
-      ctx.strokeStyle = `rgba(116, 152, 182, ${alpha * 0.42})`;
-      ctx.stroke();
-    }
-  }
-
   function frame(ts) {
     if (!running) return;
     if (document.visibilityState === "hidden") {
@@ -167,27 +183,29 @@ export function createSnowController(canvas, { reducedMotionQuery } = {}) {
 
     ctx.clearRect(0, 0, width, height);
     const tSec = ts / 1000;
+    // Gentle shared winter breeze so flakes drift cohesively rather than randomly
+    const breeze = Math.sin(tSec * 0.22) * 10 + Math.cos(tSec * 0.09) * 5;
 
     for (let i = 0; i < flakes.length; i++) {
       const f = flakes[i];
       f.y += f.speedY * dt;
-      f.angle += f.spin * dt;
-      const swayX = Math.sin(tSec * f.driftFreq + f.phase) * f.driftAmp * dt;
-      f.x += swayX;
+      const localSway = Math.sin(tSec * f.swayFreq + f.phase) * f.swayAmp;
+      f.x += (breeze * (0.45 + f.layer * 0.35) + localSway) * dt;
 
-      if (f.y - f.r > height + 10) {
+      if (f.y - f.r > height + 16) {
         flakes[i] = makeFlake(false);
         continue;
       }
-      if (f.x < -16) f.x = width + 12;
-      if (f.x > width + 16) f.x = -12;
+      if (f.x < -f.r * 2 - 12) f.x = width + f.r;
+      if (f.x > width + f.r * 2 + 12) f.x = -f.r;
 
-      if (f.isCrystal) {
-        drawCrystal(f.x, f.y, f.r, f.angle, f.opacity);
-      } else {
-        drawDot(f.x, f.y, f.r, f.opacity);
-      }
+      const sprite = sprites[f.layer];
+      if (!sprite) continue;
+      ctx.globalAlpha = f.alpha;
+      const size = f.r * 2;
+      ctx.drawImage(sprite, f.x - f.r, f.y - f.r, size, size);
     }
+    ctx.globalAlpha = 1;
 
     rafId = requestAnimationFrame(frame);
   }
@@ -197,6 +215,7 @@ export function createSnowController(canvas, { reducedMotionQuery } = {}) {
     running = true;
     lastTs = 0;
     canvas.hidden = false;
+    buildSprites();
     resize();
     if (document.visibilityState !== "hidden") {
       rafId = requestAnimationFrame(frame);
@@ -277,6 +296,7 @@ export function createSnowController(canvas, { reducedMotionQuery } = {}) {
     },
     setTheme(nextTheme) {
       theme = nextTheme || "light";
+      buildSprites();
     },
     destroy() {
       stop();

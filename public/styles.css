@@ -115,6 +115,8 @@ body {
 }
 
 .page {
+  position: relative;
+  z-index: 2;
   max-width: 960px;
   margin: 0 auto;
   padding: 34px 28px 76px;
@@ -1228,22 +1230,32 @@ body {
   width: 100%;
 }
 
-html[data-inline-sponsor] .sponsor-inline .sponsor-card:not(.sponsor-card--advertise) {
-  display: none;
-}
-
-html[data-inline-sponsor="0"] .sponsor-inline .sponsor-card:nth-child(1),
-html[data-inline-sponsor="1"] .sponsor-inline .sponsor-card:nth-child(2),
-html[data-inline-sponsor="2"] .sponsor-inline .sponsor-card:nth-child(3),
-html[data-inline-sponsor="3"] .sponsor-inline .sponsor-card:nth-child(4) {
-  display: var(--sponsor-inline-card-display, flex);
-}
-
+/* On mobile/tablet (< 1024px) side rails are hidden, so ALL configured sponsors
+   stay visible simultaneously (rotation only alternates display order cleanly). */
 .sponsor-inline .sponsor-card--compact {
   width: 100%;
 }
 
+.sponsor-inline .sponsor-card--advertise {
+  order: 99;
+}
+
+html[data-inline-sponsor="1"] .sponsor-inline .sponsor-card:nth-child(2):not(.sponsor-card--advertise) {
+  order: -1;
+}
+
 @media (min-width: 1024px) {
+  html[data-inline-sponsor] .sponsor-inline .sponsor-card:not(.sponsor-card--advertise) {
+    display: none;
+  }
+
+  html[data-inline-sponsor="0"] .sponsor-inline .sponsor-card:nth-child(1),
+  html[data-inline-sponsor="1"] .sponsor-inline .sponsor-card:nth-child(2),
+  html[data-inline-sponsor="2"] .sponsor-inline .sponsor-card:nth-child(3),
+  html[data-inline-sponsor="3"] .sponsor-inline .sponsor-card:nth-child(4) {
+    display: var(--sponsor-inline-card-display, flex);
+  }
+
   .sponsor-inline .sponsor-card--advertise,
   html[data-inline-sponsor] .sponsor-inline .sponsor-card--advertise {
     display: none;
@@ -1423,16 +1435,15 @@ html[data-inline-sponsor="3"] .sponsor-inline .sponsor-card:nth-child(4) {
 
 /* Seasonal Christmas Traditions (Dec 20 – Jan 3 only) */
 .holiday-lights,
-.holiday-santa-hat,
 .holiday-snow-btn,
-.holiday-holly,
+.holiday-snowcap,
 .holiday-tree-btn,
 .holiday-snow-canvas {
   display: none;
 }
 
 html[data-holiday="christmas"] .page {
-  padding-top: 46px;
+  padding-top: 52px;
 }
 
 html[data-holiday="christmas"] .holiday-lights {
@@ -1442,7 +1453,7 @@ html[data-holiday="christmas"] .holiday-lights {
   top: 0;
   left: 0;
   width: 100%;
-  height: 30px;
+  height: 58px;
   overflow: hidden;
   pointer-events: none;
   z-index: 15;
@@ -1451,52 +1462,68 @@ html[data-holiday="christmas"] .holiday-lights {
 .holiday-lights svg {
   flex: 0 0 2400px;
   width: 2400px;
-  height: 30px;
+  height: 58px;
   display: block;
 }
 
 .holiday-wire {
   stroke: var(--border);
-  stroke-width: 2;
-  opacity: 0.55;
-}
-
-.holiday-bulb {
-  stroke: var(--border);
   stroke-width: 1.6;
-  animation: holiday-twinkle 3.2s ease-in-out infinite;
+  opacity: 0.35;
 }
 
-.holiday-bulb:nth-child(2n) {
-  animation-delay: -1.1s;
+[data-theme="dark"] .holiday-wire {
+  stroke: #463f38;
+  opacity: 0.85;
 }
 
-.holiday-bulb:nth-child(3n) {
-  animation-delay: -2.2s;
+.bulb-socket {
+  fill: #3d362f;
 }
 
-.bulb-coral {
-  fill: #ff5c2b;
+.bulb-glass {
+  stroke: rgba(38, 32, 26, 0.25);
+  stroke-width: 0.7;
 }
 
-.bulb-gold {
-  fill: #ffd84d;
+.bulb-warm {
+  fill: #ffcf56;
+}
+
+.bulb-red {
+  fill: #ef4d38;
 }
 
 .bulb-green {
-  fill: #22c55e;
+  fill: #2db964;
 }
 
-.bulb-blue {
-  fill: #a5dcff;
+.bulb-ice {
+  fill: #8fd2ff;
 }
 
-.bulb-pink {
-  fill: #ffb9cc;
+.bulb-halo {
+  opacity: 0.45;
 }
 
-[data-theme="dark"] .holiday-bulb {
-  filter: drop-shadow(0 0 4px rgba(255, 216, 77, 0.55));
+[data-theme="dark"] .bulb-halo {
+  opacity: 0.92;
+}
+
+.holiday-bulb {
+  animation: holiday-twinkle 4.4s ease-in-out infinite;
+}
+
+.holiday-bulb:nth-child(2n) {
+  animation-delay: -1.4s;
+}
+
+.holiday-bulb:nth-child(3n) {
+  animation-delay: -2.8s;
+}
+
+.holiday-bulb:nth-child(5n) {
+  animation-delay: -0.7s;
 }
 
 @keyframes holiday-twinkle {
@@ -1505,20 +1532,8 @@ html[data-holiday="christmas"] .holiday-lights {
     opacity: 1;
   }
   50% {
-    opacity: 0.52;
+    opacity: 0.62;
   }
-}
-
-html[data-holiday="christmas"] .holiday-santa-hat {
-  display: block;
-  position: absolute;
-  top: -15px;
-  right: -10px;
-  width: 34px;
-  height: 27px;
-  transform: rotate(12deg);
-  pointer-events: none;
-  z-index: 2;
 }
 
 html[data-holiday="christmas"] .holiday-snow-btn {
@@ -1530,16 +1545,27 @@ html[data-holiday="christmas"] .holiday-snow-btn.is-snow-active {
   color: #181614;
 }
 
-html[data-holiday="christmas"] .holiday-holly {
+[data-theme="dark"][data-holiday="christmas"] .holiday-snow-btn.is-snow-active {
+  background: rgba(137, 206, 255, 0.2);
+  color: var(--blue);
+  border-color: var(--blue);
+}
+
+html[data-holiday="christmas"] .holiday-snowcap {
   display: block;
   position: absolute;
-  top: -14px;
-  right: 20px;
-  width: 52px;
-  height: 32px;
-  transform: rotate(8deg);
+  top: -11px;
+  right: 18px;
+  width: min(320px, 68%);
+  height: 22px;
   pointer-events: none;
-  z-index: 5;
+  z-index: 4;
+  filter: drop-shadow(0 2px 3px rgba(38, 32, 26, 0.12));
+}
+
+[data-theme="dark"][data-holiday="christmas"] .holiday-snowcap {
+  opacity: 0.88;
+  filter: drop-shadow(0 2px 4px rgba(0, 0, 0, 0.35));
 }
 
 html[data-holiday="christmas"] .hero-side {
@@ -1553,16 +1579,15 @@ html[data-holiday="christmas"] .holiday-tree-btn {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  width: 64px;
-  height: 74px;
+  width: 92px;
+  height: 106px;
   padding: 0;
   border: 0;
   background: transparent;
   cursor: pointer;
   touch-action: manipulation;
-  transform: rotate(2deg);
-  transition: transform 160ms cubic-bezier(0.22, 1, 0.36, 1),
-    filter 160ms cubic-bezier(0.22, 1, 0.36, 1);
+  transition: transform 180ms cubic-bezier(0.22, 1, 0.36, 1),
+    filter 220ms cubic-bezier(0.22, 1, 0.36, 1);
 }
 
 .holiday-tree-btn svg {
@@ -1573,48 +1598,56 @@ html[data-holiday="christmas"] .holiday-tree-btn {
 }
 
 .holiday-tree-btn:hover {
-  transform: translateY(-2px) rotate(-1deg) scale(1.05);
+  transform: translateY(-2px) scale(1.04);
 }
 
 .holiday-tree-btn:active {
-  transform: translateY(1px) scale(0.96);
+  transform: translateY(1px) scale(0.97);
+}
+
+.tree-aura {
+  opacity: 0.45;
+  transition: opacity 260ms cubic-bezier(0.22, 1, 0.36, 1);
 }
 
 .tree-star-glow {
-  opacity: 0.45;
-  transition: opacity 200ms cubic-bezier(0.22, 1, 0.36, 1);
+  opacity: 0.65;
+  transition: opacity 220ms cubic-bezier(0.22, 1, 0.36, 1);
 }
 
+.holiday-tree-btn.is-lit .tree-aura,
 .holiday-tree-btn.is-lit .tree-star-glow {
   opacity: 1;
 }
 
 .holiday-tree-btn.is-lit {
-  filter: drop-shadow(0 0 10px rgba(255, 216, 77, 0.55));
+  filter: drop-shadow(0 0 14px rgba(255, 212, 92, 0.45));
 }
 
 .tree-ornament {
-  animation: holiday-twinkle 2.6s ease-in-out infinite;
+  animation: holiday-twinkle 3.2s ease-in-out infinite;
 }
 
 .tree-ornament.orn-b {
-  animation-delay: -0.9s;
+  animation-delay: -1.1s;
 }
 
 .tree-ornament.orn-c {
-  animation-delay: -1.7s;
+  animation-delay: -2.2s;
 }
 
 .holiday-tree-btn.is-lit .tree-ornament {
-  animation-duration: 1.1s;
+  animation-duration: 1.4s;
 }
 
+/* Snowfall sits behind content cards (.page z-index: 2) for true winter sky
+   depth — soft flakes drift around the margins without ever blurring text. */
 html[data-holiday="christmas"] .holiday-snow-canvas {
   display: block;
   position: fixed;
   inset: 0;
   pointer-events: none;
-  z-index: 40;
+  z-index: 1;
 }
 
 html[data-holiday="christmas"] .holiday-snow-canvas[hidden] {
@@ -2337,7 +2370,7 @@ section[id] {
   }
 
   html[data-holiday="christmas"] .page {
-    padding-top: 32px;
+    padding-top: 40px;
   }
 
   html[data-holiday="christmas"] .top-header {
@@ -2358,33 +2391,33 @@ section[id] {
   }
 
   html[data-holiday="christmas"] .holiday-lights {
-    height: 24px;
+    height: 44px;
   }
 
-  html[data-holiday="christmas"] .holiday-santa-hat {
-    top: -12px;
-    right: -8px;
-    width: 27px;
-    height: 22px;
+  html[data-holiday="christmas"] .holiday-lights svg {
+    height: 44px;
   }
 
-  html[data-holiday="christmas"] .holiday-holly {
-    top: -12px;
-    right: 14px;
-    width: 44px;
-    height: 27px;
+  html[data-holiday="christmas"] .holiday-snowcap {
+    top: -9px;
+    right: 12px;
+    width: 65%;
+    height: 18px;
   }
 
   html[data-holiday="christmas"] .hero-side {
+    width: 100%;
     flex-direction: row;
-    align-items: center;
+    align-items: flex-end;
+    justify-content: space-between;
     gap: 12px;
   }
 
   html[data-holiday="christmas"] .holiday-tree-btn {
     order: 2;
-    width: 42px;
-    height: 48px;
+    width: 66px;
+    height: 76px;
+    margin-bottom: -6px;
   }
 
   .top-header {

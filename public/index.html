@@ -85,35 +85,92 @@
     </script>
   </head>
   <body>
-    <!-- Festive Christmas string lights (Dec 20 – Jan 3 only) -->
+    <!-- Warm Christmas fairy lights garland (Dec 20 – Jan 3 only) -->
     <div class="holiday-lights" aria-hidden="true">
-      <svg width="2400" height="30" viewBox="0 0 2400 30" focusable="false">
+      <svg width="2400" height="58" viewBox="0 0 2400 58" focusable="false">
+        <defs>
+          <radialGradient id="glowWarm" cx="50%" cy="50%" r="50%">
+            <stop offset="0%" stop-color="#ffe494" stop-opacity="0.9" />
+            <stop offset="45%" stop-color="#ffb838" stop-opacity="0.34" />
+            <stop offset="100%" stop-color="#ffb838" stop-opacity="0" />
+          </radialGradient>
+          <radialGradient id="glowRed" cx="50%" cy="50%" r="50%">
+            <stop offset="0%" stop-color="#ff8566" stop-opacity="0.85" />
+            <stop offset="45%" stop-color="#ff4d2e" stop-opacity="0.3" />
+            <stop offset="100%" stop-color="#ff4d2e" stop-opacity="0" />
+          </radialGradient>
+          <radialGradient id="glowGreen" cx="50%" cy="50%" r="50%">
+            <stop offset="0%" stop-color="#7ef2a6" stop-opacity="0.8" />
+            <stop offset="45%" stop-color="#22c55e" stop-opacity="0.28" />
+            <stop offset="100%" stop-color="#22c55e" stop-opacity="0" />
+          </radialGradient>
+          <radialGradient id="glowIce" cx="50%" cy="50%" r="50%">
+            <stop offset="0%" stop-color="#d8f0ff" stop-opacity="0.85" />
+            <stop offset="45%" stop-color="#89ceff" stop-opacity="0.28" />
+            <stop offset="100%" stop-color="#89ceff" stop-opacity="0" />
+          </radialGradient>
+          <g id="bulbWarm">
+            <circle class="bulb-halo" cx="0" cy="11" r="20" fill="url(#glowWarm)" />
+            <rect x="-2.4" y="0" width="4.8" height="4.5" rx="1.2" class="bulb-socket" />
+            <path class="bulb-glass bulb-warm" d="M-2.2 4.2 C-5.2 7.5,-4.6 15.2,0 16.4 C4.6 15.2,5.2 7.5,2.2 4.2 Z" />
+            <ellipse cx="-1.3" cy="9.5" rx="1" ry="2.2" fill="#fffdf5" opacity="0.72" />
+          </g>
+          <g id="bulbRed">
+            <circle class="bulb-halo" cx="0" cy="11" r="19" fill="url(#glowRed)" />
+            <rect x="-2.4" y="0" width="4.8" height="4.5" rx="1.2" class="bulb-socket" />
+            <path class="bulb-glass bulb-red" d="M-2.2 4.2 C-5.2 7.5,-4.6 15.2,0 16.4 C4.6 15.2,5.2 7.5,2.2 4.2 Z" />
+            <ellipse cx="-1.3" cy="9.5" rx="1" ry="2.2" fill="#ffe6df" opacity="0.65" />
+          </g>
+          <g id="bulbGreen">
+            <circle class="bulb-halo" cx="0" cy="11" r="19" fill="url(#glowGreen)" />
+            <rect x="-2.4" y="0" width="4.8" height="4.5" rx="1.2" class="bulb-socket" />
+            <path class="bulb-glass bulb-green" d="M-2.2 4.2 C-5.2 7.5,-4.6 15.2,0 16.4 C4.6 15.2,5.2 7.5,2.2 4.2 Z" />
+            <ellipse cx="-1.3" cy="9.5" rx="1" ry="2.2" fill="#e5ffef" opacity="0.65" />
+          </g>
+          <g id="bulbIce">
+            <circle class="bulb-halo" cx="0" cy="11" r="19" fill="url(#glowIce)" />
+            <rect x="-2.4" y="0" width="4.8" height="4.5" rx="1.2" class="bulb-socket" />
+            <path class="bulb-glass bulb-ice" d="M-2.2 4.2 C-5.2 7.5,-4.6 15.2,0 16.4 C4.6 15.2,5.2 7.5,2.2 4.2 Z" />
+            <ellipse cx="-1.3" cy="9.5" rx="1" ry="2.2" fill="#ffffff" opacity="0.72" />
+          </g>
+        </defs>
         <path
           class="holiday-wire"
-          d="M0 4 Q60 22 120 5 T240 5 T360 5 T480 5 T600 5 T720 5 T840 5 T960 5 T1080 5 T1200 5 T1320 5 T1440 5 T1560 5 T1680 5 T1800 5 T1920 5 T2040 5 T2160 5 T2280 5 T2400 5"
+          d="M0 3 Q75 26 150 4 Q225 26 300 4 Q375 26 450 4 Q525 26 600 4 Q675 26 750 4 Q825 26 900 4 Q975 26 1050 4 Q1125 26 1200 4 Q1275 26 1350 4 Q1425 26 1500 4 Q1575 26 1650 4 Q1725 26 1800 4 Q1875 26 1950 4 Q2025 26 2100 4 Q2175 26 2250 4 Q2325 26 2400 4"
           fill="none"
         />
         <g class="holiday-bulbs">
-          <circle class="holiday-bulb bulb-coral" cx="60" cy="16" r="4.5" />
-          <circle class="holiday-bulb bulb-gold" cx="180" cy="11" r="4.5" />
-          <circle class="holiday-bulb bulb-green" cx="300" cy="16" r="4.5" />
-          <circle class="holiday-bulb bulb-blue" cx="420" cy="11" r="4.5" />
-          <circle class="holiday-bulb bulb-pink" cx="540" cy="16" r="4.5" />
-          <circle class="holiday-bulb bulb-gold" cx="660" cy="11" r="4.5" />
-          <circle class="holiday-bulb bulb-coral" cx="780" cy="16" r="4.5" />
-          <circle class="holiday-bulb bulb-green" cx="900" cy="11" r="4.5" />
-          <circle class="holiday-bulb bulb-blue" cx="1020" cy="16" r="4.5" />
-          <circle class="holiday-bulb bulb-pink" cx="1140" cy="11" r="4.5" />
-          <circle class="holiday-bulb bulb-gold" cx="1260" cy="16" r="4.5" />
-          <circle class="holiday-bulb bulb-coral" cx="1380" cy="11" r="4.5" />
-          <circle class="holiday-bulb bulb-green" cx="1500" cy="16" r="4.5" />
-          <circle class="holiday-bulb bulb-blue" cx="1620" cy="11" r="4.5" />
-          <circle class="holiday-bulb bulb-pink" cx="1740" cy="16" r="4.5" />
-          <circle class="holiday-bulb bulb-gold" cx="1860" cy="11" r="4.5" />
-          <circle class="holiday-bulb bulb-coral" cx="1980" cy="16" r="4.5" />
-          <circle class="holiday-bulb bulb-green" cx="2100" cy="11" r="4.5" />
-          <circle class="holiday-bulb bulb-blue" cx="2220" cy="16" r="4.5" />
-          <circle class="holiday-bulb bulb-pink" cx="2340" cy="11" r="4.5" />
+          <use href="#bulbWarm" class="holiday-bulb" x="75" y="14" />
+          <use href="#bulbRed" class="holiday-bulb" x="150" y="5" />
+          <use href="#bulbGreen" class="holiday-bulb" x="225" y="14" />
+          <use href="#bulbWarm" class="holiday-bulb" x="300" y="5" />
+          <use href="#bulbIce" class="holiday-bulb" x="375" y="14" />
+          <use href="#bulbWarm" class="holiday-bulb" x="450" y="5" />
+          <use href="#bulbRed" class="holiday-bulb" x="525" y="14" />
+          <use href="#bulbGreen" class="holiday-bulb" x="600" y="5" />
+          <use href="#bulbWarm" class="holiday-bulb" x="675" y="14" />
+          <use href="#bulbIce" class="holiday-bulb" x="750" y="5" />
+          <use href="#bulbRed" class="holiday-bulb" x="825" y="14" />
+          <use href="#bulbWarm" class="holiday-bulb" x="900" y="5" />
+          <use href="#bulbGreen" class="holiday-bulb" x="975" y="14" />
+          <use href="#bulbWarm" class="holiday-bulb" x="1050" y="5" />
+          <use href="#bulbRed" class="holiday-bulb" x="1125" y="14" />
+          <use href="#bulbWarm" class="holiday-bulb" x="1200" y="5" />
+          <use href="#bulbIce" class="holiday-bulb" x="1275" y="14" />
+          <use href="#bulbGreen" class="holiday-bulb" x="1350" y="5" />
+          <use href="#bulbWarm" class="holiday-bulb" x="1425" y="14" />
+          <use href="#bulbRed" class="holiday-bulb" x="1500" y="5" />
+          <use href="#bulbWarm" class="holiday-bulb" x="1575" y="14" />
+          <use href="#bulbIce" class="holiday-bulb" x="1650" y="5" />
+          <use href="#bulbGreen" class="holiday-bulb" x="1725" y="14" />
+          <use href="#bulbWarm" class="holiday-bulb" x="1800" y="5" />
+          <use href="#bulbRed" class="holiday-bulb" x="1875" y="14" />
+          <use href="#bulbWarm" class="holiday-bulb" x="1950" y="5" />
+          <use href="#bulbGreen" class="holiday-bulb" x="2025" y="14" />
+          <use href="#bulbIce" class="holiday-bulb" x="2100" y="5" />
+          <use href="#bulbWarm" class="holiday-bulb" x="2175" y="14" />
+          <use href="#bulbRed" class="holiday-bulb" x="2250" y="5" />
+          <use href="#bulbWarm" class="holiday-bulb" x="2325" y="14" />
         </g>
       </svg>
     </div>
@@ -132,33 +189,6 @@
                 height="52"
               />
             </div>
-            <svg class="holiday-santa-hat" viewBox="0 0 48 38" aria-hidden="true" focusable="false">
-              <path
-                d="M7 28 C11 10, 27 4, 40 13 C32 15, 29 20, 31 28 Z"
-                fill="#ff5c2b"
-                stroke="var(--border)"
-                stroke-width="2.6"
-                stroke-linejoin="round"
-              />
-              <rect
-                x="4"
-                y="24"
-                width="31"
-                height="9"
-                rx="4.5"
-                fill="#fffdf7"
-                stroke="var(--border)"
-                stroke-width="2.4"
-              />
-              <circle
-                cx="41"
-                cy="14"
-                r="5.2"
-                fill="#fffdf7"
-                stroke="var(--border)"
-                stroke-width="2.4"
-              />
-            </svg>
           </div>
           <h1 id="siteTitle" class="brand-title">Antigravity Resets</h1>
         </div>
@@ -320,24 +350,18 @@
         </section>
 
         <section id="heroCard" class="hero-card" aria-labelledby="latestKicker">
-          <svg class="holiday-holly" viewBox="0 0 64 40" aria-hidden="true" focusable="false">
+          <svg class="holiday-snowcap" viewBox="0 0 420 26" preserveAspectRatio="none" aria-hidden="true" focusable="false">
+            <defs>
+              <linearGradient id="snowCapGrad" x1="0%" y1="0%" x2="0%" y2="100%">
+                <stop offset="0%" stop-color="#ffffff" stop-opacity="0.96" />
+                <stop offset="72%" stop-color="#f2f6fb" stop-opacity="0.9" />
+                <stop offset="100%" stop-color="#dce7f2" stop-opacity="0.72" />
+              </linearGradient>
+            </defs>
             <path
-              d="M32 22 C24 10, 10 10, 4 19 C10 22, 13 28, 19 30 C25 32, 29 27, 32 22 Z"
-              fill="#22c55e"
-              stroke="var(--border)"
-              stroke-width="2.2"
-              stroke-linejoin="round"
+              d="M6 12 C28 2, 58 2, 86 9 C116 16, 138 3, 174 7 C206 10, 228 17, 260 8 C294 -1, 326 4, 358 11 C382 16, 402 8, 414 13 C408 20, 390 22, 368 18 C340 13, 318 23, 286 19 C252 15, 232 24, 198 18 C164 12, 138 23, 102 18 C68 13, 40 22, 16 17 Z"
+              fill="url(#snowCapGrad)"
             />
-            <path
-              d="M32 22 C40 10, 54 10, 60 19 C54 22, 51 28, 45 30 C39 32, 35 27, 32 22 Z"
-              fill="#16a34a"
-              stroke="var(--border)"
-              stroke-width="2.2"
-              stroke-linejoin="round"
-            />
-            <circle cx="28" cy="24" r="4.3" fill="#ff5c2b" stroke="var(--border)" stroke-width="2" />
-            <circle cx="36" cy="24" r="4.3" fill="#ff5c2b" stroke="var(--border)" stroke-width="2" />
-            <circle cx="32" cy="18" r="4.3" fill="#ff5c2b" stroke="var(--border)" stroke-width="2" />
           </svg>
           <div class="hero-main">
             <p id="latestKicker" class="mono-kicker">LATEST ANTIGRAVITY RESET</p>
@@ -372,70 +396,152 @@
               aria-label="Click to light up the holiday tree"
               title="Click to light up the holiday tree"
             >
-              <svg viewBox="0 0 84 96" aria-hidden="true" focusable="false">
+              <svg viewBox="0 0 112 128" aria-hidden="true" focusable="false">
+                <defs>
+                  <radialGradient id="treeAura" cx="50%" cy="48%" r="50%">
+                    <stop offset="0%" stop-color="#ffd86b" stop-opacity="0.34" />
+                    <stop offset="55%" stop-color="#ffae34" stop-opacity="0.1" />
+                    <stop offset="100%" stop-color="#ffae34" stop-opacity="0" />
+                  </radialGradient>
+                  <radialGradient id="starHalo" cx="50%" cy="50%" r="50%">
+                    <stop offset="0%" stop-color="#fff4b8" stop-opacity="0.95" />
+                    <stop offset="45%" stop-color="#ffd24c" stop-opacity="0.45" />
+                    <stop offset="100%" stop-color="#ffd24c" stop-opacity="0" />
+                  </radialGradient>
+                  <linearGradient id="pineDeep" x1="20%" y1="0%" x2="80%" y2="100%">
+                    <stop offset="0%" stop-color="#1e6b43" />
+                    <stop offset="55%" stop-color="#154d30" />
+                    <stop offset="100%" stop-color="#0e3823" />
+                  </linearGradient>
+                  <linearGradient id="pineMid" x1="15%" y1="0%" x2="85%" y2="100%">
+                    <stop offset="0%" stop-color="#278252" />
+                    <stop offset="58%" stop-color="#1a5e3b" />
+                    <stop offset="100%" stop-color="#114229" />
+                  </linearGradient>
+                  <linearGradient id="pineTop" x1="25%" y1="0%" x2="75%" y2="100%">
+                    <stop offset="0%" stop-color="#319660" />
+                    <stop offset="65%" stop-color="#1f6d44" />
+                    <stop offset="100%" stop-color="#154f31" />
+                  </linearGradient>
+                  <radialGradient id="baubleGlow" cx="50%" cy="50%" r="50%">
+                    <stop offset="0%" stop-color="#fff0b5" stop-opacity="0.95" />
+                    <stop offset="50%" stop-color="#ffca4f" stop-opacity="0.38" />
+                    <stop offset="100%" stop-color="#ffca4f" stop-opacity="0" />
+                  </radialGradient>
+                  <linearGradient id="trunkGrad" x1="0%" y1="0%" x2="100%" y2="0%">
+                    <stop offset="0%" stop-color="#5c361e" />
+                    <stop offset="55%" stop-color="#7c4c2d" />
+                    <stop offset="100%" stop-color="#4d2c18" />
+                  </linearGradient>
+                </defs>
+
+                <!-- Soft ambient holiday aura & snow ground shadow -->
+                <ellipse class="tree-aura" cx="56" cy="64" rx="48" ry="54" fill="url(#treeAura)" />
+                <ellipse cx="56" cy="116" rx="34" ry="6.5" fill="rgba(0,0,0,0.22)" />
+                <ellipse cx="56" cy="115" rx="30" ry="4.5" fill="#f3f7fb" opacity="0.24" />
+
+                <!-- Trunk -->
+                <path d="M49 97 H63 L65 114 C61 116, 51 116, 47 114 Z" fill="url(#trunkGrad)" />
+
+                <!-- Bottom layered pine boughs -->
+                <path
+                  d="M56 58 C44 72, 26 84, 13 94 C21 97, 29 96, 35 94 C31 99, 39 102, 48 99 C53 102, 60 102, 65 99 C74 102, 82 99, 78 94 C84 96, 92 97, 99 94 C86 84, 68 72, 56 58 Z"
+                  fill="url(#pineDeep)"
+                />
+                <path
+                  d="M16 93 C24 91, 31 93, 37 92 C44 96, 52 94, 58 95 C67 94, 76 96, 84 92 C89 93, 94 92, 97 93 C91 96, 83 96, 77 93 C70 98, 61 98, 56 96 C49 98, 41 98, 34 93 C28 96, 21 96, 16 93 Z"
+                  fill="#eef5fc"
+                  opacity="0.72"
+                />
+
+                <!-- Middle layered pine boughs -->
+                <path
+                  d="M56 38 C45 52, 31 63, 20 74 C27 77, 34 76, 40 74 C38 79, 45 81, 53 79 C59 81, 66 81, 72 78 C79 80, 86 77, 92 74 C81 63, 67 52, 56 38 Z"
+                  fill="url(#pineMid)"
+                />
+                <path
+                  d="M23 73 C30 71, 36 73, 42 71 C49 75, 57 74, 64 74 C72 72, 81 74, 89 73 C83 76, 76 77, 70 74 C63 78, 54 78, 48 76 C41 78, 35 77, 29 74 Z"
+                  fill="#eef5fc"
+                  opacity="0.75"
+                />
+
+                <!-- Upper pine crown -->
+                <path
+                  d="M56 19 C48 31, 37 42, 28 53 C35 56, 42 54, 47 53 C49 57, 56 58, 63 56 C69 57, 77 56, 84 53 C75 42, 64 31, 56 19 Z"
+                  fill="url(#pineTop)"
+                />
+                <path
+                  d="M31 52 C38 50, 44 52, 50 50 C56 53, 65 52, 72 51 C76 52, 80 52, 82 52 C76 55, 69 55, 63 53 C56 56, 48 55, 42 53 Z"
+                  fill="#f4f8fc"
+                  opacity="0.78"
+                />
+
+                <!-- Subtle golden garland strands -->
+                <path d="M39 45 Q55 52 72 44" fill="none" stroke="#f6c963" stroke-width="1.4" stroke-linecap="round" opacity="0.7" />
+                <path d="M29 66 Q56 76 82 65" fill="none" stroke="#f6c963" stroke-width="1.5" stroke-linecap="round" opacity="0.72" />
+                <path d="M23 87 Q56 97 89 86" fill="none" stroke="#f6c963" stroke-width="1.5" stroke-linecap="round" opacity="0.72" />
+
+                <!-- Glowing fairy light halos on tree -->
+                <g class="tree-lights">
+                  <circle class="tree-ornament orn-a" cx="46" cy="46" r="6.5" fill="url(#baubleGlow)" />
+                  <circle class="tree-ornament orn-b" cx="64" cy="48" r="6" fill="url(#baubleGlow)" />
+                  <circle class="tree-ornament orn-c" cx="38" cy="68" r="7" fill="url(#baubleGlow)" />
+                  <circle class="tree-ornament orn-a" cx="56" cy="72" r="7.5" fill="url(#baubleGlow)" />
+                  <circle class="tree-ornament orn-b" cx="73" cy="68" r="6.5" fill="url(#baubleGlow)" />
+                  <circle class="tree-ornament orn-c" cx="33" cy="89" r="7" fill="url(#baubleGlow)" />
+                  <circle class="tree-ornament orn-a" cx="52" cy="92" r="7" fill="url(#baubleGlow)" />
+                  <circle class="tree-ornament orn-b" cx="71" cy="90" r="7" fill="url(#baubleGlow)" />
+                  <circle class="tree-ornament orn-c" cx="84" cy="87" r="6" fill="url(#baubleGlow)" />
+                </g>
+
+                <!-- Glass ornaments (subtle highlights, no thick cartoon rings) -->
+                <circle cx="52" cy="39" r="2.7" fill="#e14635" />
+                <circle cx="51.2" cy="38.2" r="0.85" fill="#ffd9d4" />
+                <circle cx="63" cy="48" r="2.5" fill="#f7c852" />
+                <circle cx="44" cy="61" r="3" fill="#d93829" />
+                <circle cx="43.1" cy="60.1" r="0.9" fill="#ffd4ce" />
+                <circle cx="67" cy="63" r="2.8" fill="#f7c852" />
+                <circle cx="66.2" cy="62.2" r="0.85" fill="#fff7d6" />
+                <circle cx="55" cy="72" r="3.1" fill="#e84a36" />
+                <circle cx="54.1" cy="71.1" r="0.95" fill="#ffd9d4" />
+                <circle cx="34" cy="88" r="3.1" fill="#f7c852" />
+                <circle cx="33.1" cy="87.1" r="0.9" fill="#fff7d6" />
+                <circle cx="61" cy="88" r="3.2" fill="#d93829" />
+                <circle cx="60.1" cy="87.1" r="0.95" fill="#ffd4ce" />
+                <circle cx="78" cy="87" r="2.8" fill="#9bd4ff" />
+                <circle cx="77.2" cy="86.2" r="0.85" fill="#eef8ff" />
+
+                <!-- Wrapped gifts tucked neatly at the base -->
+                <g>
+                  <rect x="65" y="102" width="18" height="14" rx="2.5" fill="#c9382b" />
+                  <rect x="64" y="100.5" width="20" height="4" rx="1.5" fill="#df4738" />
+                  <rect x="72.4" y="100.5" width="3.2" height="15.5" fill="#f7cf62" />
+                  <rect x="65" y="107.5" width="18" height="2.6" fill="#f7cf62" />
+                  <path d="M74 100.5 C71 96, 67 98, 71 100.5 M74 100.5 C77 96, 81 98, 77 100.5" fill="none" stroke="#f7cf62" stroke-width="1.6" stroke-linecap="round" />
+                </g>
+                <g>
+                  <rect x="30" y="105" width="15" height="11" rx="2" fill="#2c5e8a" />
+                  <rect x="29.2" y="103.8" width="16.6" height="3.4" rx="1.2" fill="#3a74a8" />
+                  <rect x="36.2" y="103.8" width="2.6" height="12.2" fill="#f5d982" />
+                </g>
+
+                <!-- Glowing faceted star topper -->
                 <g class="tree-star-glow">
-                  <circle cx="42" cy="13" r="11" fill="#ffd84d" opacity="0.32" />
+                  <circle cx="56" cy="15" r="15" fill="url(#starHalo)" />
                 </g>
                 <polygon
                   class="tree-star"
-                  points="42,3 45,10 52,10.5 46.8,15 48.4,22 42,18.2 35.6,22 37.2,15 32,10.5 39,10"
-                  fill="#ffd84d"
-                  stroke="var(--border)"
-                  stroke-width="2.2"
+                  points="56,4 59.1,11.2 66.8,11.9 61,17 62.7,24.6 56,20.6 49.3,24.6 51,17 45.2,11.9 52.9,11.2"
+                  fill="#ffd966"
+                  stroke="#e09f24"
+                  stroke-width="1"
                   stroke-linejoin="round"
                 />
-                <path
-                  d="M42 18 L63 44 H21 Z"
-                  fill="#22c55e"
-                  stroke="var(--border)"
-                  stroke-width="2.4"
-                  stroke-linejoin="round"
+                <polygon
+                  points="56,6.8 57.9,12.2 63.3,12.7 59.1,16.1 60.2,21.2 56,18.6 51.8,21.2 52.9,16.1 48.7,12.7 54.1,12.2"
+                  fill="#fff2b8"
+                  opacity="0.72"
                 />
-                <path
-                  d="M42 32 L69 62 H15 Z"
-                  fill="#16a34a"
-                  stroke="var(--border)"
-                  stroke-width="2.4"
-                  stroke-linejoin="round"
-                />
-                <path
-                  d="M42 47 L75 78 H9 Z"
-                  fill="#22c55e"
-                  stroke="var(--border)"
-                  stroke-width="2.4"
-                  stroke-linejoin="round"
-                />
-                <rect
-                  x="36"
-                  y="78"
-                  width="12"
-                  height="12"
-                  rx="2.5"
-                  fill="#9a5b32"
-                  stroke="var(--border)"
-                  stroke-width="2.2"
-                />
-                <!-- Gift box -->
-                <rect
-                  x="53"
-                  y="76"
-                  width="16"
-                  height="14"
-                  rx="2.5"
-                  fill="#ff5c2b"
-                  stroke="var(--border)"
-                  stroke-width="2.1"
-                />
-                <path d="M61 76 V90 M53 83 H69" stroke="#ffd84d" stroke-width="2.6" />
-                <!-- Ornaments -->
-                <circle class="tree-ornament orn-a" cx="38" cy="36" r="3.4" fill="#ff5c2b" stroke="var(--border)" stroke-width="1.6" />
-                <circle class="tree-ornament orn-b" cx="48" cy="40" r="3.2" fill="#ffd84d" stroke="var(--border)" stroke-width="1.6" />
-                <circle class="tree-ornament orn-c" cx="31" cy="54" r="3.6" fill="#a5dcff" stroke="var(--border)" stroke-width="1.6" />
-                <circle class="tree-ornament orn-a" cx="45" cy="55" r="3.4" fill="#ffb9cc" stroke="var(--border)" stroke-width="1.6" />
-                <circle class="tree-ornament orn-b" cx="56" cy="56" r="3.2" fill="#ff5c2b" stroke="var(--border)" stroke-width="1.6" />
-                <circle class="tree-ornament orn-c" cx="24" cy="70" r="3.6" fill="#ffd84d" stroke="var(--border)" stroke-width="1.6" />
-                <circle class="tree-ornament orn-a" cx="41" cy="69" r="3.6" fill="#ff5c2b" stroke="var(--border)" stroke-width="1.6" />
-                <circle class="tree-ornament orn-b" cx="58" cy="70" r="3.4" fill="#a5dcff" stroke="var(--border)" stroke-width="1.6" />
               </svg>
             </button>
 
