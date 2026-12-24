@@ -1,8 +1,9 @@
 <!doctype html>
-<html lang="en" data-theme="light">
+<html lang="en">
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="color-scheme" content="light dark" />
     <title>API Reference &mdash; Antigravity Resets</title>
     <meta
       name="description"
@@ -352,9 +353,11 @@
     </div>
     <script>
       const saved = localStorage.getItem("ag_theme");
-      if (saved === "dark" || saved === "light") {
-        document.documentElement.setAttribute("data-theme", saved);
-      }
+      const preferred = window.matchMedia?.("(prefers-color-scheme: dark)").matches ? "dark" : "light";
+      document.documentElement.setAttribute(
+        "data-theme",
+        saved === "dark" || saved === "light" ? saved : preferred,
+      );
     </script>
   </body>
 </html>

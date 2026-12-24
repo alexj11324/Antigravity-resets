@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="en" data-theme="light" data-inline-sponsor="0">
+<html lang="en" data-inline-sponsor="0">
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
@@ -28,7 +28,9 @@
     />
     <meta name="twitter:image" content="https://antigravity-resets.com/og-image.jpg" />
     <meta name="twitter:image:alt" content="Antigravity Resets live quota reset tracker" />
-    <meta name="theme-color" content="#fff9eb" />
+    <meta name="color-scheme" content="light dark" />
+    <meta name="theme-color" content="#fff4dd" media="(prefers-color-scheme: light)" />
+    <meta name="theme-color" content="#151311" media="(prefers-color-scheme: dark)" />
     <link rel="manifest" href="/manifest.json" />
     <link rel="icon" type="image/png" sizes="256x256" href="/favicon.png" />
     <link rel="icon" href="/favicon.ico" sizes="32x32" />
@@ -55,9 +57,15 @@
         try {
           var root = document.documentElement;
           var savedTheme = localStorage.getItem("ag_theme");
-          if (savedTheme === "dark" || savedTheme === "light") {
-            root.setAttribute("data-theme", savedTheme);
-          }
+          var prefersDark =
+            window.matchMedia && window.matchMedia("(prefers-color-scheme: dark)").matches;
+          var initialTheme =
+            savedTheme === "dark" || savedTheme === "light"
+              ? savedTheme
+              : prefersDark
+                ? "dark"
+                : "light";
+          root.setAttribute("data-theme", initialTheme);
           var n = Number(window.__SPONSOR_COUNT__) || 2;
           if (n > 1) {
             var key = "ag_inline_sponsor_idx";

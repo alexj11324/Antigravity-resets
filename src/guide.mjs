@@ -410,10 +410,11 @@ export function handleGuideRequest(request, env, pathname) {
   };
 
   const html = `<!doctype html>
-<html lang="${lang}" data-theme="light">
+<html lang="${lang}">
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="color-scheme" content="light dark" />
     <title>${escapeHtml(copy.title)} &mdash; ${escapeHtml(SITE_NAME)}</title>
     <meta name="description" content="${escapeHtml(copy.description)}" />
     <meta name="robots" content="index,follow,max-image-preview:large" />

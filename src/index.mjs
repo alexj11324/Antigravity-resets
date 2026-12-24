@@ -44,10 +44,11 @@ function redirectStatus(request) {
  */
 function notFoundResponse() {
   const html = `<!doctype html>
-<html lang="en" data-theme="light">
+<html lang="en">
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="color-scheme" content="light dark" />
     <title>Page not found &mdash; Antigravity Resets</title>
     <meta name="robots" content="noindex" />
     <link rel="icon" href="/favicon.ico" sizes="32x32" />

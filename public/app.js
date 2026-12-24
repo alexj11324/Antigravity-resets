@@ -44,9 +44,18 @@ function getSessionId() {
   return id;
 }
 
+const colorSchemeQuery = window.matchMedia("(prefers-color-scheme: dark)");
+
+function getInitialTheme() {
+  const saved = localStorage.getItem("ag_theme");
+  if (saved === "dark" || saved === "light") return saved;
+  return colorSchemeQuery.matches ? "dark" : "light";
+}
+
 const state = {
   locale: detectLocale(),
-  theme: localStorage.getItem("ag_theme") || "light",
+  theme: getInitialTheme(),
+  themeExplicit: localStorage.getItem("ag_theme") === "dark" || localStorage.getItem("ag_theme") === "light",
   tzMode: localStorage.getItem("ag_tz_mode") || "local",
   showAll: false,
   resets: null,
@@ -280,15 +289,19 @@ function buildHeatmapWeeks(resets) {
   return weeks;
 }
 
-function applyTheme() {
+function applyTheme({ persist = false } = {}) {
   document.documentElement.setAttribute("data-theme", state.theme);
-  localStorage.setItem("ag_theme", state.theme);
+  if (persist) {
+    localStorage.setItem("ag_theme", state.theme);
+  }
   // Mobile browsers paint the address bar with this; a dark page under a pale
   // bar looks broken.
-  const themeMeta = document.querySelector('meta[name="theme-color"]');
-  if (themeMeta) {
-    themeMeta.setAttribute("content", state.theme === "dark" ? "#151311" : "#fff4dd");
-  }
+  const themeMetas = document.querySelectorAll('meta[name="theme-color"]');
+  const barColor = state.theme === "dark" ? "#151311" : "#fff4dd";
+  themeMetas.forEach((meta) => {
+    meta.removeAttribute("media");
+    meta.setAttribute("content", barColor);
+  });
   if (state.theme === "dark") {
     els.themeIcon.innerHTML =
       '<circle cx="12" cy="12" r="4.5"></circle><path d="M12 2v2.2M12 19.8V22M4.93 4.93l1.55 1.55M17.52 17.52l1.55 1.55M2 12h2.2M19.8 12H22M4.93 19.07l1.55-1.55M17.52 6.48l1.55-1.55"></path>';
@@ -730,9 +743,37 @@ function renderAnnouncements() {
   }
 }
 
+function syncFaqOpenState() {
+  const items = els.faqList.querySelectorAll(".faq-item");
+  items.forEach((wrap, idx) => {
+    const isOpen = state.openFaqIdx === idx;
+    const btn = wrap.querySelector(".faq-trigger");
+    const body = wrap.querySelector(".faq-body");
+    if (btn) btn.setAttribute("aria-expanded", String(isOpen));
+    if (body) body.classList.toggle("is-open", isOpen);
+  });
+}
+
 function renderFaq() {
   const c = t();
   const liveAnswer = els.liveAnswer.textContent;
+  const existing = els.faqList.querySelectorAll(".faq-item");
+
+  // Update existing SSR/client FAQ nodes in place so clicks and live status
+  // updates never destroy DOM nodes, preserving smooth accordion transitions
+  // and preventing mobile Safari paint flickers.
+  if (existing.length === c.faqs.length && els.faqList.dataset.faqBound === "1") {
+    c.faqs.forEach((item, idx) => {
+      const wrap = existing[idx];
+      const qSpan = wrap.querySelector(".faq-trigger > span:first-child");
+      const ans = wrap.querySelector(".faq-answer");
+      if (qSpan) qSpan.textContent = item.q;
+      if (ans) ans.textContent = idx === 0 ? liveAnswer || item.a : item.a;
+    });
+    syncFaqOpenState();
+    return;
+  }
+
   els.faqList.innerHTML = "";
   c.faqs.forEach((item, idx) => {
     const isOpen = state.openFaqIdx === idx;
@@ -764,12 +805,13 @@ function renderFaq() {
 
     btn.addEventListener("click", () => {
       state.openFaqIdx = state.openFaqIdx === idx ? -1 : idx;
-      renderFaq();
+      syncFaqOpenState();
     });
 
     wrap.append(btn, body);
     els.faqList.appendChild(wrap);
   });
+  els.faqList.dataset.faqBound = "1";
 }
 
 function updateLiveAnswer(answer) {
@@ -1318,7 +1360,14 @@ function connectLiveSocket() {
 // Event bindings
 els.themeBtn.addEventListener("click", () => {
   state.theme = state.theme === "dark" ? "light" : "dark";
-  applyTheme();
+  state.themeExplicit = true;
+  applyTheme({ persist: true });
+});
+
+colorSchemeQuery.addEventListener?.("change", (event) => {
+  if (state.themeExplicit) return;
+  state.theme = event.matches ? "dark" : "light";
+  applyTheme({ persist: false });
 });
 
 els.langBtn.addEventListener("click", (e) => {
