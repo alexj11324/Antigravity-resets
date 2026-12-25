@@ -320,9 +320,9 @@
           </div>
           <h3 class="docs-subheading">Caching</h3>
           <p class="section-sub">
-            <code>/api/v1/status</code> is cached for 30 seconds at the edge,
-            <code>/api/v1/resets</code>, the badge, and the feeds for 300 seconds. Every response carries
-            an <code>ETag</code>; send it back as <code>If-None-Match</code> and a poll that changes
+            <code>/api/v1/status</code> and <code>/api/v1/resets</code> are cached for 30 seconds at
+            the edge, and the badge and feeds for 300 seconds. Every response carries an
+            <code>ETag</code>; send it back as <code>If-None-Match</code> and a poll that changes
             nothing costs one 304.
           </p>
           <h3 class="docs-subheading">Rate limits</h3>

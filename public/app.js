@@ -8,6 +8,11 @@ import {
 } from "/assets/i18n.js";
 import { buildResetAnswer } from "/assets/live-answer.js";
 import {
+  buildHeatmapWeeks as buildHeatmapWeeksGrid,
+  isHistoryBehindStatus,
+  reconcileResetsWithLatest,
+} from "/assets/resets-state.js";
+import {
   SPONSORS,
   splitSponsorsForRails,
   sponsorHref,
@@ -227,66 +232,8 @@ function formatShortDate(dateKey) {
   }).format(date);
 }
 
-function getDateKeyInZone(date, tzMode) {
-  const timeZone =
-    tzMode === "pt"
-      ? "America/Los_Angeles"
-      : Intl.DateTimeFormat().resolvedOptions().timeZone;
-  const parts = new Intl.DateTimeFormat("en-CA", {
-    year: "numeric",
-    month: "2-digit",
-    day: "2-digit",
-    timeZone,
-  }).formatToParts(date);
-  const y = parts.find((p) => p.type === "year").value;
-  const m = parts.find((p) => p.type === "month").value;
-  const d = parts.find((p) => p.type === "day").value;
-  return `${y}-${m}-${d}`;
-}
-
 function buildHeatmapWeeks(resets) {
-  const resetMap = new Map();
-  for (const r of resets) {
-    const key = getDateKeyInZone(new Date(r.timestamp), state.tzMode);
-    const list = resetMap.get(key) || [];
-    list.push(r);
-    resetMap.set(key, list);
-  }
-
-  const now = new Date();
-  const todayKey = getDateKeyInZone(now, state.tzMode);
-  const endDate = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate()));
-  endDate.setUTCDate(endDate.getUTCDate() + (6 - endDate.getUTCDay()));
-
-  // 28 trailing weeks (May -> Nov) fits edge-to-edge at 23px squares on 960px desktop
-  const startDate = new Date(endDate);
-  startDate.setUTCDate(startDate.getUTCDate() - (28 * 7 - 1));
-
-  const weeks = [];
-  const cursor = new Date(startDate);
-  while (cursor <= endDate) {
-    const week = [];
-    for (let dayIdx = 0; dayIdx < 7; dayIdx++) {
-      const y = cursor.getUTCFullYear();
-      const m = String(cursor.getUTCMonth() + 1).padStart(2, "0");
-      const day = String(cursor.getUTCDate()).padStart(2, "0");
-      const key = `${y}-${m}-${day}`;
-      const isFuture = key > todayKey;
-      const dayResets = isFuture ? [] : resetMap.get(key) || [];
-      week.push({
-        key,
-        month: cursor.getUTCMonth(),
-        dayOfMonth: cursor.getUTCDate(),
-        isFuture,
-        isToday: key === todayKey,
-        resets: dayResets,
-        reset: dayResets[0] || null,
-      });
-      cursor.setUTCDate(cursor.getUTCDate() + 1);
-    }
-    weeks.push(week);
-  }
-  return weeks;
+  return buildHeatmapWeeksGrid(resets, { tzMode: state.tzMode });
 }
 
 function applyTheme({ persist = false } = {}) {
@@ -1165,6 +1112,57 @@ function render() {
 
 let lastKnownLatestId = null;
 let lastKnownTotalResets = null;
+let lastFetchedResets = null;
+const SYNC_RETRY_DELAYS_MS = [5000, 12000, 20000];
+let historyResyncTimer = null;
+let historyResyncAttempt = 0;
+let statusResyncTimer = null;
+let statusResyncAttempt = 0;
+let expectedStatusLatestId = null;
+
+function clearHistoryResync() {
+  clearTimeout(historyResyncTimer);
+  historyResyncTimer = null;
+  historyResyncAttempt = 0;
+}
+
+function scheduleHistoryResync() {
+  if (historyResyncTimer || historyResyncAttempt >= SYNC_RETRY_DELAYS_MS.length) return;
+  if (document.visibilityState === "hidden") return;
+  const delay = SYNC_RETRY_DELAYS_MS[historyResyncAttempt];
+  historyResyncAttempt += 1;
+  historyResyncTimer = setTimeout(() => {
+    historyResyncTimer = null;
+    fetchResetHistory().catch(() => {});
+  }, delay);
+}
+
+function clearStatusResync() {
+  clearTimeout(statusResyncTimer);
+  statusResyncTimer = null;
+  statusResyncAttempt = 0;
+  expectedStatusLatestId = null;
+}
+
+function scheduleStatusResync(targetLatestId) {
+  if (!targetLatestId) return;
+  if (expectedStatusLatestId !== targetLatestId) {
+    clearTimeout(statusResyncTimer);
+    statusResyncTimer = null;
+    statusResyncAttempt = 0;
+    expectedStatusLatestId = targetLatestId;
+  }
+  if (statusResyncTimer || statusResyncAttempt >= SYNC_RETRY_DELAYS_MS.length) return;
+  if (document.visibilityState === "hidden") return;
+  const delay = SYNC_RETRY_DELAYS_MS[statusResyncAttempt];
+  statusResyncAttempt += 1;
+  statusResyncTimer = setTimeout(() => {
+    statusResyncTimer = null;
+    syncFromLiveUpdate({ expectedLatestId: expectedStatusLatestId, resetsChanged: true }).catch(
+      () => {},
+    );
+  }, delay);
+}
 
 function setOnlineCount(count) {
   if (Number.isInteger(count) && count >= 0) {
@@ -1173,7 +1171,10 @@ function setOnlineCount(count) {
 }
 
 async function fetchLiveStatus() {
-  const statusRes = await fetch("/api/v1/status", { headers: { Accept: "application/json" } });
+  const statusRes = await fetch("/api/v1/status", {
+    cache: "no-cache",
+    headers: { Accept: "application/json" },
+  });
   if (!statusRes.ok) {
     throw new Error("Failed to load live reset data");
   }
@@ -1228,6 +1229,9 @@ async function fetchLiveStatus() {
     avgIntervalDays: statusData.stats?.avgIntervalDays ?? 0,
     longestWaitDays: statusData.stats?.longestWaitDays ?? 0,
   };
+  if (Array.isArray(state.resets)) {
+    state.resets = reconcileResetsWithLatest(state.resets, nextLatest);
+  }
   state.thanksCount =
     (statusData.thanksCount ?? state.stats.latest?.thanksCount ?? 0) + pendingThanksDelta;
   if (Number.isInteger(statusData.onlineCount)) {
@@ -1236,19 +1240,48 @@ async function fetchLiveStatus() {
   state.hasLiveData = true;
   updateLiveAnswer(liveAnswer);
   render();
-  return { resetsChanged };
+
+  if (expectedStatusLatestId && nextLatest?.id === expectedStatusLatestId) {
+    clearStatusResync();
+  }
+  if (isHistoryBehindStatus(lastFetchedResets, state.stats)) {
+    scheduleHistoryResync();
+  } else if (Array.isArray(lastFetchedResets)) {
+    clearHistoryResync();
+  }
+  return { resetsChanged, latestId: nextLatest?.id || null };
 }
 
 async function fetchResetHistory() {
-  const response = await fetch("/api/v1/resets", { headers: { Accept: "application/json" } });
+  const response = await fetch("/api/v1/resets", {
+    cache: "no-cache",
+    headers: { Accept: "application/json" },
+  });
   if (!response.ok) return;
 
   const data = await response.json();
   if (!Array.isArray(data.resets)) return;
 
-  state.resets = data.resets;
+  lastFetchedResets = data.resets;
+  state.resets = reconcileResetsWithLatest(data.resets, state.stats.latest);
   renderHeatmap();
   renderAnnouncements();
+
+  if (isHistoryBehindStatus(lastFetchedResets, state.stats)) {
+    scheduleHistoryResync();
+  } else {
+    clearHistoryResync();
+  }
+}
+
+async function syncFromLiveUpdate({ expectedLatestId = null, resetsChanged = false } = {}) {
+  const result = await fetchLiveStatus();
+  if (resetsChanged || result.resetsChanged || isHistoryBehindStatus(lastFetchedResets, state.stats)) {
+    await fetchResetHistory();
+  }
+  if (expectedLatestId && result.latestId !== expectedLatestId) {
+    scheduleStatusResync(expectedLatestId);
+  }
 }
 
 // Push-only live channel backed by the Cloudflare Durable Object WebSocket
@@ -1257,6 +1290,7 @@ let liveSocket = null;
 let wsPingTimer = null;
 let wsReconnectTimer = null;
 let wsReconnectAttempt = 0;
+let wsHasConnectedOnce = false;
 
 function scheduleReconnect() {
   if (wsReconnectTimer || document.visibilityState === "hidden") return;
@@ -1291,6 +1325,8 @@ function connectLiveSocket() {
   liveSocket = ws;
 
   ws.addEventListener("open", () => {
+    const isReconnect = wsHasConnectedOnce;
+    wsHasConnectedOnce = true;
     wsReconnectAttempt = 0;
     clearInterval(wsPingTimer);
     // "ping" is auto-answered with "pong" at Cloudflare's edge without waking
@@ -1304,6 +1340,10 @@ function connectLiveSocket() {
         }
       }
     }, 45000);
+    // Catch up after a drop/sleep in case a reset landed while disconnected.
+    if (isReconnect) {
+      syncFromLiveUpdate({ expectedLatestId: expectedStatusLatestId }).catch(() => {});
+    }
   });
 
   ws.addEventListener("message", (event) => {
@@ -1330,13 +1370,10 @@ function connectLiveSocket() {
       return;
     }
     if (msg.type === "status_update") {
-      fetchLiveStatus()
-        .then(({ resetsChanged }) => {
-          if (msg.resetsChanged || resetsChanged) {
-            return fetchResetHistory();
-          }
-        })
-        .catch(() => {});
+      syncFromLiveUpdate({
+        expectedLatestId: msg.latestId || null,
+        resetsChanged: Boolean(msg.resetsChanged),
+      }).catch(() => {});
     }
   });
 
@@ -1607,6 +1644,13 @@ document.addEventListener("visibilitychange", () => {
   if (document.visibilityState === "visible") {
     if (state.stats.latest) {
       els.latestRelative.textContent = formatRelative(state.stats.latest.timestamp);
+    }
+    if (expectedStatusLatestId && state.stats.latest?.id !== expectedStatusLatestId) {
+      syncFromLiveUpdate({ expectedLatestId: expectedStatusLatestId, resetsChanged: true }).catch(
+        () => {},
+      );
+    } else if (isHistoryBehindStatus(lastFetchedResets, state.stats)) {
+      fetchResetHistory().catch(() => {});
     }
     if (!liveSocket || liveSocket.readyState === WebSocket.CLOSED) {
       if (wsReconnectTimer) {

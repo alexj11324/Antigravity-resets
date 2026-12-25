@@ -402,15 +402,77 @@ function formatCompactAge(isoTimestamp) {
 
 // Read-only paths worth caching in the colo cache. A Cache Rule alone does not
 // cache a Worker's response, so the Worker has to put it there itself.
-const EDGE_CACHE_TTL = Object.freeze({
-  "/api/v1/status": 30,
-  "/api/v1/resets": 300,
-  "/api/v1/badge.svg": 300,
-  "/feed.xml": 300,
-  "/rss.xml": 300,
+// JSON endpoints use browser max-age=0 so browsers always revalidate via ETag
+// (getting a zero-D1 304 from the colo cache when unchanged) instead of holding
+// stale history across a new reset.
+const EDGE_CACHE_POLICY = Object.freeze({
+  "/api/v1/status": Object.freeze({ browserMaxAge: 0, edgeTtl: 30, swr: 60 }),
+  "/api/v1/resets": Object.freeze({ browserMaxAge: 0, edgeTtl: 30, swr: 60 }),
+  "/api/v1/badge.svg": Object.freeze({ browserMaxAge: 60, edgeTtl: 300, swr: 600 }),
+  "/feed.xml": Object.freeze({ browserMaxAge: 60, edgeTtl: 300, swr: 600 }),
+  "/rss.xml": Object.freeze({ browserMaxAge: 60, edgeTtl: 300, swr: 600 }),
 });
 
 const STALE_FALLBACK_TTL = 86400;
+
+function formatCacheControl(policy) {
+  return `public, max-age=${policy.browserMaxAge}, s-maxage=${policy.edgeTtl}, stale-while-revalidate=${policy.swr}, stale-if-error=${STALE_FALLBACK_TTL}`;
+}
+
+function buildResetsPayload(resets, stats) {
+  return {
+    count: resets.length,
+    stats: {
+      totalResets: stats.total,
+      avgIntervalDays: stats.avgIntervalDays,
+      longestWaitDays: stats.longestWaitDays,
+    },
+    resets,
+  };
+}
+
+/**
+ * Keep the colo's cached default `/api/v1/resets` snapshot aligned with a fresh
+ * `/api/v1/status` read. Because `/api/v1/status` already fetches the full
+ * resets table from D1, updating an older cached `/api/v1/resets` entry costs
+ * zero extra D1 queries and prevents status/heatmap desync within a PoP.
+ */
+async function syncStaleResetsCache(origin, resets, stats) {
+  if (typeof caches === "undefined" || !caches?.default?.match || !caches?.default?.put) return;
+  const cache = caches.default;
+  const canonical = `${origin}/api/v1/resets?type=&limit=`;
+  const key = new Request(canonical, { method: "GET" });
+
+  let existing;
+  try {
+    existing = await cache.match(key);
+  } catch {
+    return;
+  }
+  if (!existing) return;
+
+  const payload = buildResetsPayload(resets, stats);
+  const freshEtag = await payloadEtag(payload);
+  if (normalizeEtag(existing.headers.get("etag")) === normalizeEtag(freshEtag)) return;
+
+  const headers = new Headers({
+    ...CORS_HEADERS,
+    "Content-Type": "application/json; charset=utf-8",
+    "Cache-Control": formatCacheControl(EDGE_CACHE_POLICY["/api/v1/resets"]),
+    ETag: freshEtag,
+    "X-Edge-Cache": "MISS",
+  });
+  const body = new TextEncoder().encode(JSON.stringify(payload));
+  const staleHeaders = new Headers(headers);
+  staleHeaders.set("Cache-Control", `public, max-age=${STALE_FALLBACK_TTL}`);
+  await Promise.allSettled([
+    cache.put(key, new Response(body, { status: 200, headers })),
+    cache.put(
+      new Request(staleCacheUrl(canonical), { method: "GET" }),
+      new Response(body, { status: 200, headers: staleHeaders }),
+    ),
+  ]);
+}
 
 function staleCacheUrl(canonicalUrl) {
   return `${canonicalUrl}${canonicalUrl.includes("?") ? "&" : "?"}__stale=1`;
@@ -452,11 +514,11 @@ function canonicalCacheUrl(url) {
  * limit) still cache separately. Failures here must never take the route down:
  * any cache error falls through to the live handler.
  * @param {Request} request
- * @param {number} ttl seconds
+ * @param {{ browserMaxAge: number, edgeTtl: number, swr: number }} policy
  * @param {() => Promise<Response>} build
  * @returns {Promise<Response>}
  */
-async function edgeCached(request, ttl, build, ctx) {
+async function edgeCached(request, policy, build, ctx) {
   if (typeof caches === "undefined" || request.method !== "GET") return build();
   const cache = caches.default;
   const canonical = canonicalCacheUrl(new URL(request.url));
@@ -509,10 +571,7 @@ async function edgeCached(request, ttl, build, ctx) {
   if (response.status !== 200) return response;
 
   const headers = new Headers(response.headers);
-  headers.set(
-    "Cache-Control",
-    `public, max-age=${ttl}, s-maxage=${ttl}, stale-while-revalidate=${ttl * 2}, stale-if-error=${STALE_FALLBACK_TTL}`,
-  );
+  headers.set("Cache-Control", formatCacheControl(policy));
   headers.set("X-Edge-Cache", "MISS");
   const body = await response.arrayBuffer();
   const cacheable = new Response(body, { status: 200, headers });
@@ -533,9 +592,9 @@ export async function handleApiRequest(request, env, ctx) {
   const url = new URL(request.url);
   const { pathname } = url;
 
-  const ttl = EDGE_CACHE_TTL[pathname];
-  if (ttl && request.method === "GET") {
-    return edgeCached(request, ttl, () => handleApiRequestUncached(request, env, ctx), ctx);
+  const policy = EDGE_CACHE_POLICY[pathname];
+  if (policy && request.method === "GET") {
+    return edgeCached(request, policy, () => handleApiRequestUncached(request, env, ctx), ctx);
   }
 
   return handleApiRequestUncached(request, env, ctx);
@@ -622,6 +681,11 @@ async function handleApiRequestUncached(request, env, ctx) {
       env?.LIVE_HUB ? getLiveOnlineCount(env) : getOnlineCount(env?.DB),
     ]);
     const stats = computeStats(resets);
+    const syncPending = scheduleBackground(
+      ctx,
+      syncStaleResetsCache(url.origin, resets, stats),
+    );
+    if (syncPending) await syncPending;
     return cachedJson(
       request,
       {
@@ -642,7 +706,7 @@ async function handleApiRequestUncached(request, env, ctx) {
         generatedAt: new Date().toISOString(),
       },
       200,
-      { "Cache-Control": "public, max-age=30, s-maxage=30, stale-while-revalidate=60, stale-if-error=86400" },
+      { "Cache-Control": formatCacheControl(EDGE_CACHE_POLICY["/api/v1/status"]) },
     );
   }
 
@@ -663,17 +727,9 @@ async function handleApiRequestUncached(request, env, ctx) {
     const stats = computeStats(archive);
     return cachedJson(
       request,
-      {
-        count: resets.length,
-        stats: {
-          totalResets: stats.total,
-          avgIntervalDays: stats.avgIntervalDays,
-          longestWaitDays: stats.longestWaitDays,
-        },
-        resets,
-      },
+      buildResetsPayload(resets, stats),
       200,
-      { "Cache-Control": "public, max-age=300, s-maxage=300, stale-while-revalidate=600, stale-if-error=86400" },
+      { "Cache-Control": formatCacheControl(EDGE_CACHE_POLICY["/api/v1/resets"]) },
     );
   }
 
