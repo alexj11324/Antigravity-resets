@@ -12,13 +12,16 @@ function get(path, headers = {}) {
   return worker.fetch(new Request(`${SITE}${path}`, { headers }), {});
 }
 
-test("status carries an ETag and separate browser and edge TTLs", async () => {
-  const res = await get("/api/v1/status");
-  assert.equal(res.status, 200);
-  assert.match(res.headers.get("etag"), /^"[0-9a-f]{32}"$/);
-  assert.match(res.headers.get("cache-control"), /s-maxage=30/);
-  assert.match(res.headers.get("cache-control"), /stale-while-revalidate=60/);
-  assert.match(res.headers.get("cache-control"), /stale-if-error=86400/);
+test("status and resets carry ETags, max-age=0 for browsers, and aligned 30s edge TTLs", async () => {
+  for (const path of ["/api/v1/status", "/api/v1/resets"]) {
+    const res = await get(path);
+    assert.equal(res.status, 200);
+    assert.match(res.headers.get("etag"), /^"[0-9a-f]{32}"$/);
+    assert.match(res.headers.get("cache-control"), /\bmax-age=0\b/);
+    assert.match(res.headers.get("cache-control"), /\bs-maxage=30\b/);
+    assert.match(res.headers.get("cache-control"), /\bstale-while-revalidate=60\b/);
+    assert.match(res.headers.get("cache-control"), /\bstale-if-error=86400\b/);
+  }
 });
 
 test("a matching If-None-Match gets a bodiless 304 that keeps its cache headers", async () => {
@@ -199,4 +202,53 @@ test("out-of-range limits collapse onto the default representation", async (t) =
   assert.equal(second.headers.get("x-edge-cache"), "HIT");
   const primaryKeys = [...entries.keys()].filter((k) => !k.includes("__stale=1"));
   assert.equal(primaryKeys.length, 1);
+});
+
+test("a fresh /api/v1/status read refreshes a stale cached /api/v1/resets in the same colo", async (t) => {
+  const { createMemoryD1 } = await import("./sqlite-d1.mjs");
+  const { ensureSeeded, createManualReset } = await import("../src/store.mjs");
+
+  const entries = new Map();
+  installCache(entries);
+  t.after(() => {
+    delete globalThis.caches;
+  });
+
+  const db = createMemoryD1();
+  await ensureSeeded(db);
+  const env = { DB: db };
+
+  // 1) Warm /api/v1/resets in this colo before a new reset lands.
+  const staleResetsRes = await worker.fetch(new Request(`${SITE}/api/v1/resets`), env);
+  const staleResets = await staleResetsRes.json();
+  const initialCount = staleResets.count;
+
+  // 2) Insert a brand-new reset in D1 (simulating webhook handled in another colo
+  //    that could not purge this colo's caches.default).
+  const newReset = await createManualReset(db, {
+    id: "x-2136233307503525904",
+    tweetId: "2136233307503525904",
+    timestamp: "2026-12-24T22:51:24.000Z",
+    type: "regular",
+    authorHandle: "@_mohansolo",
+    authorName: "Varun Mohan",
+    models: ["Gemini"],
+    url: "https://x.com/_mohansolo/status/2136233307503525904",
+    summary: { en: "Holiday Gemini quota reset." },
+  });
+
+  // 3) /api/v1/status misses in this colo and reads D1; it must atomically sync
+  //    the stale cached /api/v1/resets entry in the same colo.
+  const statusRes = await worker.fetch(new Request(`${SITE}/api/v1/status`), env);
+  const statusBody = await statusRes.json();
+  assert.equal(statusBody.latest.id, newReset.id);
+  assert.equal(statusBody.stats.totalResets, initialCount + 1);
+
+  // 4) Subsequent /api/v1/resets hits the refreshed colo cache immediately with
+  //    the new reset included.
+  const freshResetsRes = await worker.fetch(new Request(`${SITE}/api/v1/resets`), env);
+  assert.equal(freshResetsRes.headers.get("x-edge-cache"), "HIT");
+  const freshResets = await freshResetsRes.json();
+  assert.equal(freshResets.count, initialCount + 1);
+  assert.equal(freshResets.resets[0].id, newReset.id);
 });

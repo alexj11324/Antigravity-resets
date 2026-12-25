@@ -1,0 +1,93 @@
+name: CI & Deploy
+
+on:
+  pull_request:
+    branches: [main]
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-deploy-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  test:
+    name: Test & Validate
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js 24
+        uses: actions/setup-node@v4
+        with:
+          node-version: "24"
+
+      - name: Syntax check JS and MJS sources
+        run: |
+          for f in src/*.mjs public/*.js public/assets/*.js scripts/*.mjs; do
+            node --check "$f"
+          done
+
+      - name: Run unit and integration tests
+        run: npm test
+
+      - name: Dry-run Worker bundle
+        env:
+          WRANGLER_HIDE_BANNER: "true"
+        run: npx --yes wrangler@4 deploy --dry-run
+
+  deploy:
+    name: Deploy to Cloudflare Workers
+    needs: test
+    if: github.ref == 'refs/heads/main' && (github.event_name == 'push' || github.event_name == 'workflow_dispatch')
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    environment:
+      name: production
+      url: https://antigravity-resets.com
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js 24
+        uses: actions/setup-node@v4
+        with:
+          node-version: "24"
+
+      - name: Apply pending remote D1 migrations
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          WRANGLER_HIDE_BANNER: "true"
+        run: npx --yes wrangler@4 d1 migrations apply antigravity-resets --remote -y
+
+      - name: Deploy Worker
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          WRANGLER_HIDE_BANNER: "true"
+        run: npx --yes wrangler@4 deploy
+
+      - name: Post-deploy smoke check
+        run: |
+          curl -fsS https://antigravity-resets.com/api/v1/status -o /tmp/status.json
+          curl -fsS https://antigravity-resets.com/api/v1/resets -o /tmp/resets.json
+          node -e '
+            const fs = require("node:fs");
+            const status = JSON.parse(fs.readFileSync("/tmp/status.json", "utf8"));
+            const resets = JSON.parse(fs.readFileSync("/tmp/resets.json", "utf8"));
+            if (!status.latest?.id || !Array.isArray(resets.resets) || resets.resets.length === 0) {
+              throw new Error("Smoke check failed: empty status or resets payload");
+            }
+            console.log("Smoke check OK:", {
+              latest: status.latest.id,
+              totalResets: status.stats?.totalResets,
+              resetsCount: resets.count,
+            });
+          '
