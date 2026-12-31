@@ -2733,7 +2733,71 @@ section[id] {
   }
 }
 
-/* Reset Forecast: keep three compact columns as a real accessible table. */
+/* Small daily probability cards. The full comparison remains in the
+   default-collapsed methodology, not in the main reading flow. */
+.reset-forecast-any {
+  margin: 10px 0;
+  font-weight: 600;
+}
+.reset-forecast-any strong {
+  font-size: 1.2rem;
+  font-variant-numeric: tabular-nums;
+}
+.reset-forecast-daily-label {
+  margin: 0;
+  font-size: .8rem;
+  color: var(--muted);
+}
+.reset-forecast-days {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  gap: 6px;
+  list-style: none;
+  padding: 0;
+  margin: 10px 0;
+}
+.reset-forecast-day {
+  min-width: 0;
+  padding: 8px 2px;
+  text-align: center;
+  border: 1px solid var(--hairline);
+  background: var(--surface-warm);
+  border-radius: 8px;
+}
+.reset-forecast-day time,
+.reset-forecast-day strong {
+  display: block;
+  font-variant-numeric: tabular-nums;
+  overflow-wrap: anywhere;
+}
+.reset-forecast-day time {
+  font-size: .75rem;
+  color: var(--muted);
+}
+.reset-forecast-day strong {
+  margin-top: 3px;
+  font-size: clamp(.625rem, 2.8vw, 1rem);
+}
+/* A common 0–100% track for every day; do not rescale or enforce a minimum fill. */
+.reset-forecast-meter {
+  display: block;
+  height: 4px;
+  margin: 6px 3px 0;
+  background: var(--hairline);
+  border-radius: 3px;
+  overflow: hidden;
+}
+.reset-forecast-meter > span {
+  display: block;
+  height: 100%;
+  background: var(--ink);
+  border-radius: inherit;
+}
+@media (max-width: 640px) {
+  .reset-forecast-days { gap: 4px; }
+  .reset-forecast-day { padding: 6px 1px; }
+}
+/* Full comparison table, visible only after opening the methodology. */
 .reset-forecast-table { width: 100%; table-layout: fixed; margin: 12px 0; }
 .reset-forecast-table th:first-child, .reset-forecast-table td:first-child { width: 40%; }
 .reset-forecast-table td:not(:first-child) { font-variant-numeric: tabular-nums; }

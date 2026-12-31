@@ -132,8 +132,9 @@ test("all locales use the complete original post in HTML, Markdown, and live ans
     const answer = buildLiveAnswer(data, lang);
     assert.ok(html.includes(escapeHtml(quote)), lang);
     // The live answer is deliberately a short self-contained sentence now, so
-    // it carries the author and time rather than the whole post.
-    assert.ok(answer.includes(data.resets[0].authorHandle), lang);
+    // it carries the latest time; the separate source keeps author provenance.
+    assert.ok(answer.includes("07:19 UTC"), lang);
+    assert.ok(html.includes(escapeHtml(data.resets[0].authorHandle)), lang);
     assert.ok(answer.length > 40, `${lang} answer must be a full sentence`);
     assert.match(markdown, /> Original Thanksgiving post\\\.\n> All users have a reset\\!/);
     assert.ok(markdown.includes("Full original content\\. ".repeat(12)), lang);
@@ -158,11 +159,11 @@ test("the public archive answer changes at UTC midnight without claiming a fresh
   const afterMidnight = new Date("2026-12-06T00:00:00Z");
   const afterNextReset = new Date("2026-12-06T00:02:00Z");
   const answers = {
-    en: [/^Yes\./, /^This archive snapshot does not establish/, /^No confirmed public/],
-    "zh-CN": [/^是的。/, /不能确定/, /尚无已确认/],
-    "zh-TW": [/^是的。/, /無法確定/, /尚無已確認/],
-    ja: [/^はい。/, /通常リセットがあったか確認できません/, /まだ確認されていません/],
-    ko: [/^네\./, /리셋 여부를 확인할 수 없습니다/, /아직 확인되지 않았습니다/],
+    en: [/^Official reset confirmed/, /is unconfirmed/, /^No new official reset recorded/],
+    "zh-CN": [/已确认官方重置/, /暂未确认/, /暂无新的官方重置记录/],
+    "zh-TW": [/已確認官方重置/, /暫未確認/, /暫無新的官方重置紀錄/],
+    ja: [/公式リセットを確認しました/, /通常リセットは未確認/, /まだ確認されていません/],
+    ko: [/공식 리셋이 확인되었습니다/, /리셋 여부는 확인되지 않았습니다/, /아직 없습니다/],
   };
 
   for (const lang of LANG_CODES) {
@@ -172,17 +173,19 @@ test("the public archive answer changes at UTC midnight without claiming a fresh
     const afterRollover = buildResetAnswer(initial, lang, afterMidnight);
     assert.match(afterRollover, uncertain, lang);
     assert.match(afterRollover, /23:58 UTC/, lang);
-    assert.ok(afterRollover.includes("2026-12-05T23:59:59Z"), lang);
-    assert.ok(afterRollover.includes("2026-12-06 (UTC)"), lang);
+    assert.doesNotMatch(afterRollover, /2026-12-05T23:59:59Z/, lang);
+    const day={en:"Dec 6, 2026 (UTC)", "zh-CN":"2026年12月6日（UTC）", "zh-TW":"2026年12月6日（UTC）",ja:"2026年12月6日（UTC）",ko:"2026년 12월 6일 (UTC)"};
+    assert.ok(afterRollover.includes(day[lang]), lang);
     // A response actually generated today may report that its archive lacks a confirmed reset today.
     assert.match(buildResetAnswer({ ...initial, snapshotAt: afterMidnight.toISOString() }, lang, afterMidnight), none, lang);
     const next = { latest: current, snapshotAt: afterNextReset.toISOString() };
     const afterUpdate = buildResetAnswer(next, lang, afterNextReset);
-    const nextHint = {en:/past intervals are not a forecast/, "zh-CN":/过去的间隔不能预测下一次/, "zh-TW":/過去的間隔不能預測下一次/, ja:/過去の間隔は予測ではありません/, ko:/과거 간격은 예측이 아닙니다/};
-    assert.match(afterUpdate,nextHint[lang],lang);
-    assert.match(afterRollover,nextHint[lang],lang);
+    for(const text of [afterUpdate,afterRollover]) {
+      assert.doesNotMatch(text,/past intervals|upcoming notice|Archive response|档案响应|过去的间隔|檔案回應|過去的間隔|応答生成時刻|過去の間隔|응답 생성 시각|과거 간격/,lang);
+      assert.doesNotMatch(text,/2026-12-05T23:59:59Z|2026-12-06T00:02:00Z/,lang);
+    }
     assert.match(afterUpdate, yes, lang);
-    assert.match(afterUpdate, /00:01 UTC.*@next.*Helium/, lang);
+    assert.match(afterUpdate, /00:01 UTC.*Helium/, lang);
     assert.doesNotMatch(afterUpdate, /@first|Gemini|Neon/, lang);
     assert.equal(afterUpdate, buildLiveAnswer({
       resets: [current, previous],
@@ -199,10 +202,10 @@ test("latest-only evidence never infers a regular reset from banked, unknown or 
   const now = new Date(snapshotAt);
   const valid = { type: "regular", timestamp: "2026-12-06T10:00:00Z", authorHandle: "@source", models: ["Helium"] };
   const uncertain = {
-    en: /does not establish/, "zh-CN": /不能确定/, "zh-TW": /無法確定/, ja: /確認できません/, ko: /여부를 확인할 수 없습니다/,
+    en: /is unconfirmed/, "zh-CN": /暂未确认/, "zh-TW": /暫未確認/, ja: /未確認/, ko: /여부는 확인되지 않았습니다/,
   };
   const noModel = {
-    en: /not specified/, "zh-CN": /未说明/, "zh-TW": /未說明/, ja: /記載なし/, ko: /명시되지 않음/,
+    en: /not specified/, "zh-CN": /未说明/, "zh-TW": /未說明/, ja: /対象モデル不明/, ko: /모델 미공개/,
   };
   for (const lang of LANG_CODES) {
     for (const latest of [
@@ -212,7 +215,7 @@ test("latest-only evidence never infers a regular reset from banked, unknown or 
     ]) {
       const text = buildResetAnswer({ latest, snapshotAt }, lang, now);
       assert.match(text, uncertain[lang], lang);
-      assert.ok(text.includes("2026-12-06T10:05:00Z"), lang);
+      assert.doesNotMatch(text,/2026-12-06T10:05:00Z/,lang);
       if (validResetTimestamp(latest, now.getTime(), snapshotAt)) {
         assert.ok(text.includes(COPY[lang][resetTypeKey(latest)]), lang);
         assert.ok(text.includes("Helium"), lang);
@@ -221,7 +224,7 @@ test("latest-only evidence never infers a regular reset from banked, unknown or 
     const unknown = buildResetAnswer({latest:{...valid,models:[],authorHandle:""},snapshotAt},lang,now);
     assert.match(unknown,noModel[lang],lang);
     assert.doesNotMatch(unknown,/Gemini|All models|undefined/,lang);
-    assert.ok(buildResetAnswer({latest:null,snapshotAt},lang,now).includes(snapshotAt),lang);
+    assert.doesNotMatch(buildResetAnswer({latest:null,snapshotAt},lang,now),/2026-12-06T10:05:00Z/,lang);
     assert.doesNotMatch(buildResetAnswer({latest:valid},lang,now),/2026-12-06T10:05:00Z/,lang);
   }
   assert.equal(safeHttpsUrl("javascript:alert(1)"), "");

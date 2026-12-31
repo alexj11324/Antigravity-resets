@@ -170,13 +170,13 @@ test("JSON-LD graph exposes the expected entity types", () => {
   const faq = doc["@graph"].find((node) => node["@type"] === "FAQPage");
   assert.ok(faq.mainEntity.length > 0);
   // The first FAQ answer must carry the live, date-stamped answer.
-  assert.match(faq.mainEntity[0].acceptedAnswer.text, /Varun Mohan/);
+  assert.match(faq.mainEntity[0].acceptedAnswer.text, /Nov 26, 2026, 07:19 UTC/);
 });
 
 test("live answer degrades gracefully with no resets", () => {
   const answer = buildLiveAnswer({ stats: { latest: null }, resets: [] }, "en");
-  assert.match(answer, /No latest confirmed reset is recorded/);
-  assert.match(answer, /Archive response time is unavailable/);
+  assert.match(answer, /No confirmed reset recorded yet/);
+  assert.match(answer, /is unconfirmed/);
 });
 
 test("non-GET requests get 308 so their bodies survive the redirect", async () => {
@@ -492,6 +492,8 @@ test("forecast appears in actual history and home/history Markdown in all five l
     for(const path of paths){
       const response=await worker.fetch(new Request(SITE+path),env,ctx);assert.equal(response.status,200,path);const content=await response.text();
       for(const text of [p.heading,p.intro,p.sample])assert.ok(content.includes(text),`${path} ${text}`);
+      if(path.endsWith("/history"))assert.ok(content.indexOf("history-table")<content.indexOf("reset-forecast-section"),path);
+      if(path.endsWith(".md")&&!path.endsWith("/history.md"))assert.ok(content.indexOf("## FAQ")<content.indexOf(`## ${p.heading}`),path);
       if(p.message)assert.ok(content.includes(p.message));else{
         for(const text of [p.anyWeighted,p.anyBaseline,...p.rows.flatMap(r=>Object.values(r))])assert.ok(content.includes(text),`${path} ${text}`);
       }
