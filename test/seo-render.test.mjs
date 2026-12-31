@@ -26,6 +26,7 @@ function sampleData() {
   };
   return {
     resets: [reset],
+    generatedAt: "2026-11-26T08:00:00Z",
     stats: {
       latest: reset,
       total: 17,
@@ -144,67 +145,90 @@ test("all locales use the complete original post in HTML, Markdown, and live ans
   }
 });
 
-test("the live answer never says Yes for a reset outside today in UTC", () => {
-  const now = new Date();
-  const utcMidnight = (offsetDays) =>
-    new Date(
-      Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate() + offsetDays, 1, 0, 0),
-    ).toISOString();
-
-  const yesterdayData = sampleData();
-  yesterdayData.resets[0].timestamp = utcMidnight(-1);
-  assert.match(
-    buildLiveAnswer(yesterdayData, "en"),
-    /^No reset today \(UTC\) yet/,
-    "a reset yesterday must not be answered with Yes",
-  );
-
-  const todayData = sampleData();
-  todayData.resets[0].timestamp = utcMidnight(0);
-  assert.match(buildLiveAnswer(todayData, "en"), /^Yes\./);
-});
-
-test("the status answer changes at UTC midnight and uses the next reset in every locale", () => {
+test("the public archive answer changes at UTC midnight without claiming a fresh source check", () => {
   const previous = {
-    authorName: "First announcer",
-    authorHandle: "@first",
-    timestamp: "2026-12-05T23:58:00Z",
+    type: "regular", authorName: "First announcer", authorHandle: "@first",
+    timestamp: "2026-12-05T23:58:00Z", models: ["Gemini", "Neon"],
   };
   const current = {
-    authorName: "Next announcer",
-    authorHandle: "@next",
-    timestamp: "2026-12-06T00:01:00Z",
+    type: "regular", authorName: "Next announcer", authorHandle: "@next",
+    timestamp: "2026-12-06T00:01:00Z", models: ["Helium"],
   };
   const beforeMidnight = new Date("2026-12-05T23:59:59Z");
   const afterMidnight = new Date("2026-12-06T00:00:00Z");
   const afterNextReset = new Date("2026-12-06T00:02:00Z");
   const answers = {
-    en: [/^Yes\./, /^No reset today/],
-    "zh-CN": [/^是的。/, /尚未重置/],
-    "zh-TW": [/^是的。/, /尚未重置/],
-    ja: [/^はい。/, /まだリセットされていません/],
-    ko: [/^네\./, /아직 리셋되지 않았습니다/],
+    en: [/^Yes\./, /^This archive snapshot does not establish/, /^No confirmed public/],
+    "zh-CN": [/^是的。/, /不能确定/, /尚无已确认/],
+    "zh-TW": [/^是的。/, /無法確定/, /尚無已確認/],
+    ja: [/^はい。/, /通常リセットがあったか確認できません/, /まだ確認されていません/],
+    ko: [/^네\./, /리셋 여부를 확인할 수 없습니다/, /아직 확인되지 않았습니다/],
   };
 
   for (const lang of LANG_CODES) {
-    const [yes, no] = answers[lang];
-    const initial = { latest: previous, oldest: previous.timestamp, total: 1 };
+    const [yes, uncertain, none] = answers[lang];
+    const initial = { latest: previous, snapshotAt: beforeMidnight.toISOString() };
     assert.match(buildResetAnswer(initial, lang, beforeMidnight), yes, lang);
     const afterRollover = buildResetAnswer(initial, lang, afterMidnight);
-    assert.match(afterRollover, no, lang);
+    assert.match(afterRollover, uncertain, lang);
     assert.match(afterRollover, /23:58 UTC/, lang);
-
-    const next = { latest: current, oldest: previous.timestamp, total: 2 };
+    assert.ok(afterRollover.includes("2026-12-05T23:59:59Z"), lang);
+    assert.ok(afterRollover.includes("2026-12-06 (UTC)"), lang);
+    // A response actually generated today may report that its archive lacks a confirmed reset today.
+    assert.match(buildResetAnswer({ ...initial, snapshotAt: afterMidnight.toISOString() }, lang, afterMidnight), none, lang);
+    const next = { latest: current, snapshotAt: afterNextReset.toISOString() };
     const afterUpdate = buildResetAnswer(next, lang, afterNextReset);
+    const nextHint = {en:/past intervals are not a forecast/, "zh-CN":/过去的间隔不能预测下一次/, "zh-TW":/過去的間隔不能預測下一次/, ja:/過去の間隔は予測ではありません/, ko:/과거 간격은 예측이 아닙니다/};
+    assert.match(afterUpdate,nextHint[lang],lang);
+    assert.match(afterRollover,nextHint[lang],lang);
     assert.match(afterUpdate, yes, lang);
-    assert.match(afterUpdate, /00:01 UTC.*@next|@next.*00:01 UTC/, lang);
-    assert.doesNotMatch(afterUpdate, /@first/, lang);
+    assert.match(afterUpdate, /00:01 UTC.*@next.*Helium/, lang);
+    assert.doesNotMatch(afterUpdate, /@first|Gemini|Neon/, lang);
     assert.equal(afterUpdate, buildLiveAnswer({
       resets: [current, previous],
       stats: { latest: current, total: 2 },
-      generatedAt: afterNextReset.toISOString(),
+      generatedAt: next.snapshotAt,
     }, lang));
   }
+});
+
+test("latest-only evidence never infers a regular reset from banked, unknown or invalid/future records", async () => {
+  const { COPY } = await import("../public/assets/i18n.js");
+  const { resetTypeKey, safeHttpsUrl, validResetTimestamp } = await import("../public/assets/live-answer.js");
+  const snapshotAt = "2026-12-06T10:05:00Z";
+  const now = new Date(snapshotAt);
+  const valid = { type: "regular", timestamp: "2026-12-06T10:00:00Z", authorHandle: "@source", models: ["Helium"] };
+  const uncertain = {
+    en: /does not establish/, "zh-CN": /不能确定/, "zh-TW": /無法確定/, ja: /確認できません/, ko: /여부를 확인할 수 없습니다/,
+  };
+  const noModel = {
+    en: /not specified/, "zh-CN": /未说明/, "zh-TW": /未說明/, ja: /記載なし/, ko: /명시되지 않음/,
+  };
+  for (const lang of LANG_CODES) {
+    for (const latest of [
+      {...valid,type:"banked"}, {...valid,type:"unrecognized"},
+      {...valid,timestamp:"2030-01-01T00:00:00Z"}, {...valid,timestamp:"invalid"},
+      {...valid,timestamp:"2026-12-06T10:06:00Z"}, {...valid,timestamp:"1"},
+    ]) {
+      const text = buildResetAnswer({ latest, snapshotAt }, lang, now);
+      assert.match(text, uncertain[lang], lang);
+      assert.ok(text.includes("2026-12-06T10:05:00Z"), lang);
+      if (validResetTimestamp(latest, now.getTime(), snapshotAt)) {
+        assert.ok(text.includes(COPY[lang][resetTypeKey(latest)]), lang);
+        assert.ok(text.includes("Helium"), lang);
+      } else assert.doesNotMatch(text, /2030|10:06 UTC|Helium/, lang);
+    }
+    const unknown = buildResetAnswer({latest:{...valid,models:[],authorHandle:""},snapshotAt},lang,now);
+    assert.match(unknown,noModel[lang],lang);
+    assert.doesNotMatch(unknown,/Gemini|All models|undefined/,lang);
+    assert.ok(buildResetAnswer({latest:null,snapshotAt},lang,now).includes(snapshotAt),lang);
+    assert.doesNotMatch(buildResetAnswer({latest:valid},lang,now),/2026-12-06T10:05:00Z/,lang);
+  }
+  assert.equal(safeHttpsUrl("javascript:alert(1)"), "");
+  assert.equal(safeHttpsUrl("https://x.com/source/status/123"), "https://x.com/source/status/123");
+  const futureData=sampleData();
+  futureData.stats.latest.timestamp="invalid";
+  assert.doesNotThrow(()=>buildJsonLd(futureData,"en"));
 });
 
 test("the organization entity never claims the tracked account", () => {

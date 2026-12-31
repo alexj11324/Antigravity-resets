@@ -18,7 +18,8 @@ import {
   SITE_ORIGIN,
   SITE_NAME,
 } from "./seo-data.mjs";
-import { buildFaqEntries, buildLiveAnswer, renderJsonLdScript } from "./seo-jsonld.mjs";
+import { resetTypeKey, validResetTimestamp } from "../public/assets/live-answer.js";
+import { buildFaqEntries, renderJsonLdScript } from "./seo-jsonld.mjs";
 import {
   SPONSORS,
   splitSponsorsForRails,
@@ -46,8 +47,11 @@ const UI_COPY_TARGETS = Object.freeze([
   ["#tzPtLabel", "tzVarun"],
   ["#tzLocalLabel", "tzLocal"],
   ["#mobileTzLabel", "tzLocal"],
+  ["#homeHeading", "homeHeading"],
   ["#latestKicker", "latestKicker"],
-  ["#resetTypeBtn", "typeRegular"],
+  ["#heroGuideLink", "guideLink"],
+  ["#heroHistoryLink", "historyLink"],
+  ["#latestSourceLink", "latestSource"],
   ["#thanksLabel", "thanksBtn"],
   ["#statResetsLabel", "statResets"],
   ["#statAvgLabel", "statAvg"],
@@ -286,6 +290,9 @@ export async function handleHtmlRequest(request, env, lang) {
   const meta = pageMeta(lang);
   const copy = copyFor(lang);
   const latest = data.stats.latest;
+  const latestValid = validResetTimestamp(latest, new Date(data.generatedAt).getTime(), data.generatedAt);
+  const sourceHref = latestValid ? safeHttpsUrl(latest?.url) : "";
+  const typeKey = resetTypeKey(latestValid ? latest : null);
   const faqEntries = buildFaqEntries(data, lang);
 
   const leadUrl = "https://x.com/_mohansolo";
@@ -378,21 +385,43 @@ export async function handleHtmlRequest(request, env, lang) {
     })
     .on("#latestRelative", {
       element(el) {
-        el.setInnerContent(latest ? formatRelative(latest.timestamp, lang) : "—");
+        el.setInnerContent(latestValid ? formatRelative(latest.timestamp, lang) : "—");
       },
     })
     .on("#liveAnswer", {
       element(el) {
         // The same sentence feeds the FAQ, the JSON-LD and the Markdown mirror;
         // rendering it in the hero is what makes it quotable from the page.
-        if (data.resets.length) el.setAttribute("data-oldest-reset", data.resets.at(-1).timestamp);
-        el.setInnerContent(buildLiveAnswer(data, lang));
+        el.setInnerContent(faqEntries[0].a);
       },
+    })
+    .on("#resetTypeBtn", {
+      element(el) { el.setInnerContent(copy[typeKey]); },
+    })
+    .on("#resetTypeTip", {
+      element(el) { el.setInnerContent(copy[typeKey + "Tip"]); },
+    })
+    .on("#latestSourceLink", {
+      element(el) {
+        if (sourceHref) {
+          el.setAttribute("href", sourceHref);
+          el.removeAttribute("hidden");
+        }
+      },
+    })
+    .on("#heroLinks", {
+      element(el) { el.setAttribute("aria-label", copy.heroNavLabel); },
+    })
+    .on("#heroGuideLink", {
+      element(el) { el.setAttribute("href", lang === "en" ? "/guide" : `/${lang}/guide`); },
+    })
+    .on("#heroHistoryLink", {
+      element(el) { el.setAttribute("href", lang === "en" ? "/history" : `/${lang}/history`); },
     })
     .on("#latestExact", {
       element(el) {
-        el.setInnerContent(latest ? formatExact(latest.timestamp, lang) : "");
-        if (latest) el.setAttribute("datetime", String(latest.timestamp));
+        el.setInnerContent(latestValid ? formatExact(latest.timestamp, lang) : "");
+        if (latestValid) el.setAttribute("datetime", String(latest.timestamp));
       },
     })
     .on("#thanksCount", {

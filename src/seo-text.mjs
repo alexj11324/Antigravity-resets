@@ -16,6 +16,7 @@ import {
   SITE_ORIGIN,
   SITE_NAME,
 } from "./seo-data.mjs";
+import { resetTypeKey, validResetTimestamp } from "../public/assets/live-answer.js";
 import { buildFaqEntries, buildLiveAnswer } from "./seo-jsonld.mjs";
 import { GUIDE_MODIFIED, GUIDE_PATH } from "./guide.mjs";
 import { HOME_COPY_MODIFIED, RESET_POLICY_SOURCES } from "../public/assets/i18n.js";
@@ -83,17 +84,18 @@ export async function renderMarkdown(env, lang) {
   const meta = pageMeta(lang);
   const copy = copyFor(lang);
   const latest = data.stats.latest;
+  const latestValid = validResetTimestamp(latest, new Date(data.generatedAt).getTime(), data.generatedAt);
 
   const langRow = LANG_CODES.map((code) =>
     code === lang ? `**${LANG_LABEL[code]}**` : `[${LANG_LABEL[code]}](${mdUrl(code)})`,
   ).join(" · ");
 
-  const latestBlock = latest
+  const latestBlock = latestValid
     ? [
         "## Latest Antigravity reset",
         "",
         `**${formatRelative(latest.timestamp, lang)}** · \`${latest.timestamp}\` · ${
-          latest.type === "banked" ? copy.typeBanked || "Banked reset" : copy.typeRegular || "Regular reset"
+          copy[resetTypeKey(latest)]
         }`,
         "",
         originalPostText(latest) ? mdQuote(originalPostText(latest)) : "",
@@ -112,9 +114,12 @@ export async function renderMarkdown(env, lang) {
     .join("\n");
 
   return [
-    `# ${SITE_NAME}`,
+    `# ${copy.homeHeading}`,
     "",
     buildLiveAnswer(data, lang),
+    latestValid ? mdLink(copy.latestSource, latest.url) : "",
+    mdLink(copy.guideLink, SITE_ORIGIN + GUIDE_PATH[lang]),
+    mdLink(copy.historyLink, SITE_ORIGIN + HISTORY_PATH[lang]),
     "",
     meta.description,
     "",
@@ -145,7 +150,7 @@ export async function renderMarkdown(env, lang) {
     "",
     copy.footerDisclaimer || "",
     "",
-    `Last generated: ${new Date().toISOString()}`,
+    `Last generated: ${data.generatedAt}`,
     "",
   ]
     .join("\n")
@@ -232,7 +237,7 @@ export async function renderSitemap(env) {
   // The home cluster really does change when a reset lands. The guide and the
   // API reference do not: giving them the reset date claims freshness they do
   // not have, so each carries its own last content edit.
-  const latestResetDate = data.stats.latest
+  const latestResetDate = validResetTimestamp(data.stats.latest, new Date(data.generatedAt).getTime(), data.generatedAt)
     ? new Date(data.stats.latest.timestamp).toISOString().slice(0, 10)
     : null;
   const lastmod = latestResetDate ?? new Date().toISOString().slice(0, 10);

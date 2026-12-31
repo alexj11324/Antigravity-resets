@@ -6,7 +6,7 @@ import {
   WEEKDAYS_SHORT,
   detectLocale,
 } from "/assets/i18n.js";
-import { buildResetAnswer } from "/assets/live-answer.js";
+import { buildResetAnswer, resetTypeKey, validResetTimestamp, safeHttpsUrl } from "/assets/live-answer.js";
 import {
   buildHeatmapWeeks as buildHeatmapWeeksGrid,
   isHistoryBehindStatus,
@@ -87,6 +87,11 @@ let thanksInFlight = false;
 const els = {
   brandAvatar: document.getElementById("brandAvatar"),
   siteTitle: document.getElementById("siteTitle"),
+  homeHeading: document.getElementById("homeHeading"),
+  latestSourceLink: document.getElementById("latestSourceLink"),
+  heroLinks: document.getElementById("heroLinks"),
+  heroGuideLink: document.getElementById("heroGuideLink"),
+  heroHistoryLink: document.getElementById("heroHistoryLink"),
   onlineCount: document.getElementById("onlineCount"),
   onlineLabel: document.getElementById("onlineLabel"),
   langBtn: document.getElementById("langBtn"),
@@ -205,6 +210,7 @@ function formatRelative(isoString) {
 function formatTimestamp(isoString) {
   if (!isoString) return "";
   const date = new Date(isoString);
+  if (!Number.isFinite(date.getTime())) return "";
   const timeZone =
     state.tzMode === "pt"
       ? "America/Los_Angeles"
@@ -778,8 +784,13 @@ function renderFaq() {
   els.faqList.dataset.faqBound = "1";
 }
 
+let liveAnswerSnapshot = null;
+
 function updateLiveAnswer(answer) {
+  if (els.liveAnswer.textContent === answer) return;
   els.liveAnswer.textContent = answer;
+  const firstFaq = els.faqList.querySelector(".faq-answer");
+  if (firstFaq) firstFaq.textContent = answer;
   const schema = document.querySelector('script[type="application/ld+json"]');
   if (!schema) return;
 
@@ -1034,6 +1045,13 @@ function render() {
 
   document.documentElement.lang = state.locale;
   els.siteTitle.textContent = c.siteName;
+  els.homeHeading.textContent = c.homeHeading;
+  els.heroGuideLink.textContent = c.guideLink;
+  els.heroHistoryLink.textContent = c.historyLink;
+  els.heroGuideLink.href = state.locale === "en" ? "/guide" : `/${state.locale}/guide`;
+  els.heroHistoryLink.href = state.locale === "en" ? "/history" : `/${state.locale}/history`;
+  els.latestSourceLink.textContent = c.latestSource;
+  els.heroLinks.setAttribute("aria-label", c.heroNavLabel);
   els.onlineLabel.textContent = c.hereNow;
 
   els.subtitle.innerHTML = `${c.subtitlePrefix} <a href="${OFFICIAL_ACCOUNTS.leadUrl}" target="_blank" rel="noopener noreferrer">${OFFICIAL_ACCOUNTS.leadHandle}</a> ${c.subtitleSuffix}`;
@@ -1059,22 +1077,20 @@ function render() {
   els.emailSubmitBtn.textContent = c.emailBtn;
 
   els.latestKicker.textContent = c.latestKicker;
-  if (latest) {
-    els.resetTypeBtn.textContent =
-      latest.type === "banked" ? c.typeBanked : c.typeRegular;
-    els.resetTypeTip.textContent =
-      latest.type === "banked" ? c.typeBankedTip : c.typeRegularTip;
-    els.latestRelative.textContent = formatRelative(latest.timestamp);
-    els.latestExact.textContent = formatTimestamp(latest.timestamp);
-    els.latestExact.setAttribute("datetime", latest.timestamp);
-  } else {
-    els.resetTypeBtn.textContent = c.typeRegular;
-    els.resetTypeTip.textContent = c.typeRegularTip;
-    if (state.hasLiveData) {
-      els.latestRelative.textContent = "—";
-      els.latestExact.textContent = "";
-      els.latestExact.removeAttribute("datetime");
-    }
+  // Preserve SSR evidence if the status request fails before hydration.
+  if (state.hasLiveData) {
+    const valid = validResetTimestamp(latest, Date.now(), liveAnswerSnapshot?.snapshotAt);
+    const key = resetTypeKey(valid ? latest : null);
+    els.resetTypeBtn.textContent = c[key];
+    els.resetTypeTip.textContent = c[key + "Tip"];
+    els.latestRelative.textContent = valid ? formatRelative(latest.timestamp) : "—";
+    els.latestExact.textContent = valid ? formatTimestamp(latest.timestamp) : "";
+    if (valid) els.latestExact.setAttribute("datetime", latest.timestamp);
+    else els.latestExact.removeAttribute("datetime");
+    const source = valid ? safeHttpsUrl(latest.url) : "";
+    if (source) els.latestSourceLink.href = source;
+    else els.latestSourceLink.removeAttribute("href");
+    els.latestSourceLink.hidden = !source;
   }
 
   els.thanksLabel.textContent = c.thanksBtn;
@@ -1202,15 +1218,12 @@ async function fetchLiveStatus() {
   }
 
   const nextLatest = statusData.latest;
-  const oldest = state.resets?.at(-1)?.timestamp ?? els.liveAnswer.dataset.oldestReset;
   const totalResets = statusData.stats?.totalResets ?? state.resets?.length ?? 0;
   const resetsChanged =
     (lastKnownLatestId !== null && nextLatest?.id && nextLatest.id !== lastKnownLatestId) ||
     (lastKnownTotalResets !== null && totalResets !== lastKnownTotalResets);
-  const liveAnswer = buildResetAnswer(
-    { latest: nextLatest, oldest, total: totalResets },
-    state.locale,
-  );
+  liveAnswerSnapshot = { latest: nextLatest, snapshotAt: statusData.generatedAt };
+  const liveAnswer = buildResetAnswer(liveAnswerSnapshot, state.locale);
   state.upcomingReset = statusData.upcomingReset || null;
   if (
     lastKnownLatestId &&
@@ -1247,7 +1260,7 @@ async function fetchLiveStatus() {
     longestWaitDays: statusData.stats?.longestWaitDays ?? 0,
   };
   if (Array.isArray(state.resets)) {
-    state.resets = reconcileResetsWithLatest(state.resets, nextLatest);
+    state.resets = reconcileResetsWithLatest(state.resets, validResetTimestamp(nextLatest, Date.now(), liveAnswerSnapshot.snapshotAt) ? nextLatest : null);
   }
   state.thanksCount =
     (statusData.thanksCount ?? state.stats.latest?.thanksCount ?? 0) + pendingThanksDelta;
@@ -1280,7 +1293,7 @@ async function fetchResetHistory() {
   if (!Array.isArray(data.resets)) return;
 
   lastFetchedResets = data.resets;
-  state.resets = reconcileResetsWithLatest(data.resets, state.stats.latest);
+  state.resets = reconcileResetsWithLatest(data.resets, validResetTimestamp(state.stats.latest, Date.now(), liveAnswerSnapshot?.snapshotAt) ? state.stats.latest : null);
   renderHeatmap();
   renderAnnouncements();
 
@@ -1651,17 +1664,21 @@ fetchLiveStatus().catch(() => render());
 fetchResetHistory().catch(() => {});
 connectLiveSocket();
 
-setInterval(() => {
-  if (state.stats.latest && document.visibilityState !== "hidden") {
+function refreshAnswerClock() {
+  if (!liveAnswerSnapshot) return;
+  if (validResetTimestamp(state.stats.latest, Date.now(), liveAnswerSnapshot.snapshotAt)) {
     els.latestRelative.textContent = formatRelative(state.stats.latest.timestamp);
   }
+  updateLiveAnswer(buildResetAnswer(liveAnswerSnapshot, state.locale));
+}
+
+setInterval(() => {
+  if (document.visibilityState !== "hidden") refreshAnswerClock();
 }, 30000);
 
 document.addEventListener("visibilitychange", () => {
   if (document.visibilityState === "visible") {
-    if (state.stats.latest) {
-      els.latestRelative.textContent = formatRelative(state.stats.latest.timestamp);
-    }
+    refreshAnswerClock();
     if (expectedStatusLatestId && state.stats.latest?.id !== expectedStatusLatestId) {
       syncFromLiveUpdate({ expectedLatestId: expectedStatusLatestId, resetsChanged: true }).catch(
         () => {},
