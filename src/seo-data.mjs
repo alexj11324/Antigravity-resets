@@ -2,7 +2,7 @@
 // deduplicated data fetch for every server-rendered surface (HTML, Markdown,
 // llms.txt, sitemap).
 
-import { computeStats } from "./seed-data.mjs";
+import { computeStats, computeRegularHistoryStats } from "./seed-data.mjs";
 import { listResets } from "./store.mjs";
 import { COPY, LANGUAGES, LANG_PATHS } from "../public/assets/i18n.js";
 
@@ -86,10 +86,12 @@ export async function loadSeoData(env) {
   // Only the reset list is needed: every SEO surface derives stats from it, and
   // the online counter / upcoming-reset banner stay client-side.
   const resets = await listResets(env?.DB);
+  const generatedAt = new Date().toISOString();
   return {
     resets,
     stats: computeStats(resets),
-    generatedAt: new Date().toISOString(),
+    regularHistoryStats: computeRegularHistoryStats(resets, generatedAt),
+    generatedAt,
   };
 }
 

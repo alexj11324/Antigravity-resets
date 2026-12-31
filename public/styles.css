@@ -2375,6 +2375,57 @@ section[id] {
   margin-top: 16px;
 }
 
+.regular-history-summary {
+  margin: 0 0 24px;
+}
+
+.regular-history-summary[hidden] {
+  display: none;
+}
+
+.regular-history-summary .section-sub {
+  margin: 6px 0 12px;
+  overflow-wrap: anywhere;
+}
+
+.regular-stat-value {
+  margin: 10px 0 4px;
+  font-weight: 700;
+}
+
+.regular-hours-heading {
+  margin: 18px 0 6px;
+  font-size: 1rem;
+}
+
+.regular-hour-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+  margin-bottom: 18px;
+}
+
+.regular-hour-table caption {
+  text-align: left;
+  font-weight: 700;
+  margin-bottom: 6px;
+}
+
+.regular-hour-table th,
+.regular-hour-table td {
+  padding: 5px 6px;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+
+.regular-hour-table th[scope="row"] {
+  color: var(--ink);
+}
+
+@media (max-width: 340px) {
+  .regular-hour-grid { grid-template-columns: 1fr; }
+}
+
 /* Mobile Responsive (390x844 progressive compression matching codex-resets.com) */
 @media (max-width: 640px) {
   :root {
@@ -2385,36 +2436,37 @@ section[id] {
   }
 
   /* Reference tables become stacked cards: a horizontally clipped "MEANING"
-     column reads as broken content on a phone. */
-  .docs-table,
-  .docs-table tbody,
-  .docs-table tr,
-  .docs-table td {
+     column reads as broken content on a phone. The compact two-column UTC
+     tables keep their native headings and table semantics. */
+  .docs-table:not(.regular-hour-table),
+  .docs-table:not(.regular-hour-table) tbody,
+  .docs-table:not(.regular-hour-table) tr,
+  .docs-table:not(.regular-hour-table) td {
     display: block;
     width: 100%;
   }
 
-  .docs-table thead {
+  .docs-table:not(.regular-hour-table) thead {
     display: none;
   }
 
-  .docs-table tr {
+  .docs-table:not(.regular-hour-table) tr {
     border: 1.5px solid var(--hairline);
     border-radius: 10px;
     padding: 8px 10px;
     margin-bottom: 10px;
   }
 
-  .docs-table td {
+  .docs-table:not(.regular-hour-table) td {
     border: 0;
     padding: 3px 0;
   }
 
-  .docs-table td:first-child {
+  .docs-table:not(.regular-hour-table) td:first-child {
     font-weight: 700;
   }
 
-  .docs-table td:nth-child(2) {
+  .docs-table:not(.regular-hour-table) td:nth-child(2) {
     color: var(--muted);
     font-size: 0.875rem;
   }

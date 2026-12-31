@@ -367,6 +367,7 @@ test("original posts cannot break out of the Markdown document", async () => {
 test("five localized guides and home Markdown cite the verified reset policies; sitemap dates reflect content and data separately", async () => {
   const { COPY, HOME_COPY_MODIFIED, RESET_POLICY_SOURCES } = await import("../public/assets/i18n.js");
   const { GUIDE_MODIFIED } = await import("../src/guide.mjs");
+  const { HISTORY_COPY_MODIFIED } = await import("../src/regular-history-view.mjs");
   const { loadSeoData } = await import("../src/seo-data.mjs");
   const latestDate = new Date((await loadSeoData(env)).stats.latest.timestamp).toISOString().slice(0, 10);
   const sitemap = await (await worker.fetch(new Request(`${SITE}/sitemap.xml`), env, ctx)).text();
@@ -383,7 +384,7 @@ test("five localized guides and home Markdown cite the verified reset policies; 
       assert.equal((entry.alternates.match(/hreflang=/g) || []).length, 6, path);
     }
     assert.equal(entries.get(SITE + home).date, [latestDate, HOME_COPY_MODIFIED].sort().at(-1), home);
-    assert.equal(entries.get(SITE + root + "/history").date, latestDate, home);
+    assert.equal(entries.get(SITE + root + "/history").date, [latestDate, HISTORY_COPY_MODIFIED].sort().at(-1), home);
     assert.equal(entries.get(SITE + guide).date, GUIDE_MODIFIED, guide);
     const [html, md, homeMd] = await Promise.all([guide, guide + ".md", (root || "/index") + ".md"].map(async (path) => {
       const result = await worker.fetch(new Request(SITE + path), env, ctx);
@@ -424,6 +425,8 @@ test("home sitemap dates use real copy date with empty history and a genuinely n
   };
   assert.equal(await readDate("/"), HOME_COPY_MODIFIED);
   assert.equal(await readDate("/ja"), HOME_COPY_MODIFIED);
+  const { HISTORY_COPY_MODIFIED } = await import("../src/regular-history-view.mjs");
+  assert.equal(await readDate("/history"), HISTORY_COPY_MODIFIED);
   // A later real archive record must become the freshness date, not the wall clock.
   DB.sql.prepare("INSERT INTO resets (id, timestamp, type, author_handle, author_name, url, summary_en) VALUES (?, ?, ?, ?, ?, ?, ?)").run("fixture", "2027-01-12T09:00:00Z", "regular", "@example", "Fixture", "https://example.com/reset", "Fixture");
   assert.equal(await readDate("/"), "2027-01-12");
@@ -445,5 +448,34 @@ test("localized home Markdown mirrors the intent heading and direct links withou
     for (const path of ["/guide", "/history"]) assert.ok(md.includes(`](${SITE}${prefix}${path})`),lang);
     assert.notEqual(pageMeta(lang).title,COPY[lang].siteName,lang);
     assert.equal(COPY[lang].siteName,"Antigravity Resets");
+  }
+});
+
+
+test("five real server-rendered history pages and home/history Markdown carry the same observed statistics", async () => {
+  const { loadSeoData } = await import("../src/seo-data.mjs");
+  const { regularHistoryPresentation } = await import("../src/regular-history-view.mjs");
+  const data = await loadSeoData(env);
+  assert.equal(data.regularHistoryStats.asOf,data.generatedAt);
+  for (const lang of ["en","zh-CN","zh-TW","ja","ko"]) {
+    const prefix=lang==="en"?"":`/${lang}`;
+    const p=regularHistoryPresentation(data.regularHistoryStats,lang);
+    const paths=[prefix+"/history",prefix+"/history.md",(prefix||"/index")+".md"];
+    const contents=await Promise.all(paths.map(async path=>{
+      const res=await worker.fetch(new Request(SITE+path),env,ctx);
+      assert.equal(res.status,200,path);
+      return res.text();
+    }));
+    // Snapshot milliseconds differ by response; all observed metrics are identical on frozen seed.
+    for(const content of contents) {
+      assert.ok(content.includes(p.heading),lang);
+      assert.ok(content.includes(p.count),lang);
+      assert.ok(content.includes(p.median),lang);
+      assert.ok(content.includes(p.snapshot),lang);
+    }
+    const [html,md,home]=contents;
+    assert.equal((html.match(/scope="row"/g)||[]).length,24);
+    for(const b of p.buckets)assert.ok(md.includes(`| ${b.hour} | ${b.count} |`),lang);
+    assert.ok(home.includes(p.historyPath));
   }
 });
