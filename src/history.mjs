@@ -11,6 +11,7 @@ import {
   SITE_ORIGIN,
   SITE_NAME,
 } from "./seo-data.mjs";
+import { renderResetForecast, renderResetForecastMarkdown } from "./reset-forecast-view.mjs";
 import { renderRegularHistorySummary, renderRegularHistoryMarkdown } from "./regular-history-view.mjs";
 import { buildOrganizationNode } from "./seo-jsonld.mjs";
 
@@ -238,6 +239,7 @@ export async function handleHistoryRequest(env, lang) {
           <p class="section-sub">${escapeHtml(copy.intro)}</p>
           <p class="guide-answer">${escapeHtml(statsLine)}</p>
           <section class="regular-history-summary" aria-labelledby="regularHistoryHeading">${renderRegularHistorySummary(data.regularHistoryStats, code, { full: true })}</section>
+          <section class="reset-forecast-section" aria-labelledby="resetForecastHeading">${renderResetForecast(data.resetForecast, code)}</section>
           <div class="docs-table-wrap">
             <table class="docs-table history-table">
               <thead><tr>${copy.headers.map((h) => `<th>${escapeHtml(h)}</th>`).join("")}</tr></thead>
@@ -289,6 +291,8 @@ export async function handleHistoryMarkdownRequest(env, lang) {
     copy.stats({ total: s.total, avg: s.avgIntervalDays.toFixed(1), longest: s.longestWaitDays.toFixed(1) }),
     "",
     renderRegularHistoryMarkdown(data.regularHistoryStats, code, { full: true }),
+    "",
+    renderResetForecastMarkdown(data.resetForecast, code),
     "",
     `| ${copy.headers.join(" | ")} |`,
     `| ${copy.headers.map(() => "---").join(" | ")} |`,
