@@ -239,13 +239,13 @@ export async function handleHistoryRequest(env, lang) {
           <p class="section-sub">${escapeHtml(copy.intro)}</p>
           <p class="guide-answer">${escapeHtml(statsLine)}</p>
           <section class="regular-history-summary" aria-labelledby="regularHistoryHeading">${renderRegularHistorySummary(data.regularHistoryStats, code, { full: true })}</section>
-          <section class="reset-forecast-section" aria-labelledby="resetForecastHeading">${renderResetForecast(data.resetForecast, code)}</section>
           <div class="docs-table-wrap">
             <table class="docs-table history-table">
               <thead><tr>${copy.headers.map((h) => `<th>${escapeHtml(h)}</th>`).join("")}</tr></thead>
               <tbody>${renderRows(data.resets, copy, code)}</tbody>
             </table>
           </div>
+          <section class="reset-forecast-section" aria-labelledby="resetForecastHeading">${renderResetForecast(data.resetForecast, code)}</section>
         </section>
       </main>
       <footer class="site-footer">
@@ -292,8 +292,6 @@ export async function handleHistoryMarkdownRequest(env, lang) {
     "",
     renderRegularHistoryMarkdown(data.regularHistoryStats, code, { full: true }),
     "",
-    renderResetForecastMarkdown(data.resetForecast, code),
-    "",
     `| ${copy.headers.join(" | ")} |`,
     `| ${copy.headers.map(() => "---").join(" | ")} |`,
     ...data.resets.map((item) => {
@@ -301,6 +299,8 @@ export async function handleHistoryMarkdownRequest(env, lang) {
       const models = Array.isArray(item.models) && item.models.length > 0 ? item.models.join(", ") : "—";
       return `| ${formatExact(item.timestamp, lang)} | ${escapeMarkdownCell(copy.types[item.type] || copy.types.regular)} | ${escapeMarkdownCell(`${item.authorName} (${item.authorHandle})`)} | ${escapeMarkdownCell(models)} | ${href ? `[${copy.source}](${href})` : "—"} |`;
     }),
+    "",
+    renderResetForecastMarkdown(data.resetForecast, code),
     "",
     `[${copy.back}](${langUrl(code)})`,
     "",

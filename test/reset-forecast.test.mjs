@@ -67,6 +67,12 @@ test('five locales HTML and Markdown agree on date, weighted and baseline, warni
    for(const x of [p.heading,p.intro,p.anyWeighted,p.anyBaseline,p.snapshot,p.sample,p.validation])assert.ok(text.includes(x),lang);
    for(const r of p.rows)for(const x of Object.values(r))assert.ok(text.includes(x),lang);
   }
+  const [front,method]=h.split('<details class="reset-forecast-method">');
+  assert.ok(method,lang);assert.ok(front.includes(p.frontAny));assert.ok(front.includes(p.frontWarning));assert.ok(front.includes(p.frontDaily));
+  assert.equal((front.match(/class="reset-forecast-day"/g)||[]).length,7,lang);
+  assert.ok(!front.includes("<table"));assert.ok(!front.includes(p.sample));assert.ok(!front.includes(p.snapshot));assert.ok(!front.includes(p.baseline));
+  assert.ok(method.includes(p.sample));assert.ok(method.includes(p.snapshot));assert.ok(method.includes(p.anyBaseline));assert.ok(method.includes(p.opm));
+  for(const [i,r] of p.rows.entries()){assert.ok(front.includes(`datetime="${r.date}"`));assert.ok(front.includes(r.weighted));assert.ok(front.includes(`style="width:${f.holidayWeighted.daily[i].probability*100}%"`));}
   const insufficient=forecast([],asOf), ih=renderResetForecast(insufficient,lang),im=renderResetForecastMarkdown(insufficient,lang);
   assert.ok(ih.includes(forecastPresentation(insufficient,lang).message));assert.ok(im.includes(forecastPresentation(insufficient,lang).message));assert.ok(!ih.includes('%'));
  }
@@ -77,4 +83,14 @@ test('sparse events with century-old anchor produce only finite bounded seven-da
  const f=forecast(long,asOf);assert.ok(['experimental','fit-unavailable'].includes(f.status));if(f.status==='experimental'){
   for(const model of [f.baseline,f.ageWeekend,f.holidayWeighted]){assert.equal(model.daily.length,7);assert.ok(model.daily.every(r=>Number.isFinite(r.probability)&&r.probability>=0&&r.probability<=1));assert.ok(model.probabilityAny>=0&&model.probabilityAny<=1);}
  }else assert.equal(f.holidayWeighted,undefined);
+});
+
+
+test('forecast visual tracks are absolute percentages including zero, tiny and full values',()=>{
+ const f=forecast(rows,asOf);
+ const values=[0,0.0001,0.001,0.25,0.5,0.9999,1];
+ const synthetic={...f,holidayWeighted:{...f.holidayWeighted,daily:f.holidayWeighted.daily.map((row,i)=>({...row,probability:values[i]}))}};
+ const p=forecastPresentation(synthetic,'en'),front=renderResetForecast(synthetic,'en').split('<details')[0];
+ const labels=["0.0%","&lt;0.1%","0.1%","25.0%","50.0%","&gt;99.9%","100.0%"];
+ for(const [i,row] of p.rows.entries()){assert.ok(front.includes(`style="width:${values[i]*100}%"`));assert.ok(front.includes(`<strong>${labels[i]}</strong>`));}
 });

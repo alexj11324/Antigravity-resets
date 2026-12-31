@@ -8,17 +8,29 @@ const COPY={
  ja:{heading:'リセット予測',intro:'公開記録に確認済みの通常リセット告知が掲載される確率の推定です。公式予定や個人クォータの予測ではありません。サンプルが少なく、保証はありません。',daily:'今後7日間（完全なUTC日）',date:'日付（UTC）',weighted:'祝日を考慮',baseline:'過去の発生率',any:'7日間に1件以上の告知',snapshot:(end,at)=>`学習対象は ${end}（最後の完全なUTC日）まで。記録の取得時刻 ${at}。`,sample:(d,n,r)=>`学習期間：${d} 日（告知の記録 ${n} 日）。全記録：${r} 件。`,method:'過去の発生率、直近の告知からの日数、週末、米国の連邦祝日（実日・振替日の前後1日）を使用します。祝日は暦の参考であり、Google の予定ではありません。記録がなくてもリセットがなかったとは限りません。',validation:'日次バックテスト：2026年7月21日〜12月30日（163日、告知14日）。過去の発生率の方がわずかに良好でした（Brier 0.0791 対 0.0796、低いほど良い）。',none:'利用可能な履歴が不足しているため、まだ予測できません。',unavailable:'この時点の記録では予測を生成できません。',methodHeading:'手法とバックテスト',opm:'米国の連邦祝日（OPM）'},
  ko:{heading:'리셋 예측',intro:'공개 기록에 확인된 일반 리셋 공지가 기록될 확률의 추정치입니다. 공식 일정이나 개인 할당량 예측이 아닙니다. 표본이 적으며 보장할 수 없습니다.',daily:'향후 완전한 UTC 날짜 7일',date:'날짜(UTC)',weighted:'공휴일 가중',baseline:'과거 발생률',any:'7일 내 하나 이상의 공지',snapshot:(end,at)=>`학습 마감: ${end}(마지막 완전한 UTC 날짜). 기록 스냅샷: ${at}.`,sample:(d,n,r)=>`학습 기간 ${d}일 중 공지 기록 ${n}일, 전체 공지 ${r}건.`,method:'과거 발생률, 마지막 공지 이후 경과일, 주말 및 미국 연방 공휴일(실제·대체 날짜 전후 1일)을 반영합니다. 공휴일은 달력상의 참고이며 Google 일정이 아닙니다. 기록이 없다고 리셋이 없었다는 뜻은 아닙니다.',validation:'일별 백테스트: 2026년 7월 21일~12월 30일(163일, 공지 14일). 과거 발생률이 공휴일 가중 모델보다 조금 더 정확했습니다(Brier 0.0791 대 0.0796, 낮을수록 좋음).',none:'아직 예측에 필요한 기록이 부족합니다.',unavailable:'현재 기록 스냅샷에서 예측을 생성할 수 없습니다.',methodHeading:'방법 및 백테스트',opm:'미국 연방 공휴일(OPM)'},
 };
+const FRONT={"en":{"frontAny":"At least one regular reset announcement in the next 7 days","frontWarning":"Unofficial forecast; follow official announcements.","frontDaily":"UTC · Holiday-weighted"},"zh-CN":{"frontAny":"未来7天至少一次常规重置公告","frontWarning":"非官方预测，实际以官方公告为准。","frontDaily":"UTC · 节日加权"},"zh-TW":{"frontAny":"未來7天至少一次一般重置公告","frontWarning":"非官方預測，實際以官方公告為準。","frontDaily":"UTC · 節日加權"},"ja":{"frontAny":"今後7日間に1件以上の通常リセット告知","frontWarning":"非公式の予測です。実際は公式告知をご確認ください。","frontDaily":"UTC · 祝日を考慮"},"ko":{"frontAny":"향후 7일 내 일반 리셋 공지 한 번 이상","frontWarning":"비공식 예측이며 실제 내용은 공식 공지를 확인하세요.","frontDaily":"UTC · 공휴일 가중"}};
 const pct=p=>(p*100).toFixed(1)+'%';
 export function forecastPresentation(f,lang){
  const copy=COPY[lang]||COPY.en;
- const common={...copy,snapshot:copy.snapshot(f.sample.end,f.asOf),sample:copy.sample(f.sample.days,f.sample.positives,f.sample.archiveRecords)};
+ const common={...copy,...(FRONT[lang]||FRONT.en),snapshot:copy.snapshot(f.sample.end,f.asOf),sample:copy.sample(f.sample.days,f.sample.positives,f.sample.archiveRecords)};
  if(f.status!=='experimental')return {...common,rows:[],message:f.status==='insufficient-history'?copy.none:copy.unavailable};
  return {...common,rows:f.holidayWeighted.daily.map((d,i)=>({date:d.date,weighted:pct(d.probability),baseline:pct(f.baseline.daily[i].probability)})),anyWeighted:pct(f.holidayWeighted.probabilityAny),anyBaseline:pct(f.baseline.probabilityAny)};
 }
 export function renderResetForecast(f,lang){
  const p=forecastPresentation(f,lang),e=escapeHtml,para=t=>`<p class="section-sub">${e(t)}</p>`;
- const values=p.message?para(p.message):`<p class="regular-stat-value">${e(p.any)}: ${e(p.anyWeighted)} (${e(p.weighted)}) · ${e(p.anyBaseline)} (${e(p.baseline)})</p><table class="docs-table regular-hour-table reset-forecast-table"><caption>${e(p.daily)}</caption><thead><tr><th scope="col">${e(p.date)}</th><th scope="col">${e(p.weighted)}</th><th scope="col">${e(p.baseline)}</th></tr></thead><tbody>${p.rows.map(r=>`<tr><td><time datetime="${e(r.date)}">${e(r.date)}</time></td><td>${e(r.weighted)}</td><td>${e(r.baseline)}</td></tr>`).join('')}</tbody></table>`;
- return `<h2 id="resetForecastHeading" class="section-title">${e(p.heading)}</h2>${para(p.intro)}${values}${para(p.sample)}${para(p.snapshot)}<details class="reset-forecast-method"><summary>${e(p.methodHeading)}</summary>${para(p.method)}${para(p.validation)}<p><a class="text-link" href="${OPM}">${e(p.opm)}</a></p></details>`;
+ const comparison=p.message?"":`<p class="regular-stat-value">${e(p.any)}: ${e(p.anyWeighted)} (${e(p.weighted)}) · ${e(p.anyBaseline)} (${e(p.baseline)})</p><table class="docs-table regular-hour-table reset-forecast-table"><caption>${e(p.daily)}</caption><thead><tr><th scope="col">${e(p.date)}</th><th scope="col">${e(p.weighted)}</th><th scope="col">${e(p.baseline)}</th></tr></thead><tbody>${p.rows.map(r=>`<tr><td><time datetime="${e(r.date)}">${e(r.date)}</time></td><td>${e(r.weighted)}</td><td>${e(r.baseline)}</td></tr>`).join('')}</tbody></table>`;
+ const cards=p.message?para(p.message):[
+   `<p class="reset-forecast-any">${e(p.frontAny)}: <strong>${e(p.anyWeighted)}</strong></p>`,
+   `<p class="reset-forecast-daily-label">${e(p.frontDaily)}</p>`,
+   `<ul class="reset-forecast-days" aria-label="${e(p.daily)} · ${e(p.weighted)}">`,
+   ...p.rows.map((r,i)=>{
+     const probability=f.holidayWeighted.daily[i].probability;
+     const label=probability>0&&probability<0.0005?"<0.1%":probability<1&&probability>0.9995?">99.9%":r.weighted;
+     return `<li class="reset-forecast-day"><time datetime="${e(r.date)}" aria-label="${e(r.date)} UTC">${e(r.date.slice(5).replace('-','/'))}</time><strong>${e(label)}</strong><span class="reset-forecast-meter" aria-hidden="true"><span style="width:${e(probability*100)}%"></span></span></li>`;
+   }),
+   '</ul>',
+ ].join('');
+ return `<h2 id="resetForecastHeading" class="section-title">${e(p.heading)}</h2>${cards}${para(p.frontWarning)}<details class="reset-forecast-method"><summary>${e(p.methodHeading)}</summary>${para(p.intro)}${comparison}${para(p.sample)}${para(p.snapshot)}${para(p.method)}${para(p.validation)}<p><a class="text-link" href="${OPM}">${e(p.opm)}</a></p></details>`;
 }
 export function renderResetForecastMarkdown(f,lang){
  const p=forecastPresentation(f,lang);
