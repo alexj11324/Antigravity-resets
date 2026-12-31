@@ -18,7 +18,7 @@ import {
   SITE_ORIGIN,
   SITE_NAME,
 } from "./seo-data.mjs";
-import { renderResetForecast } from "./reset-forecast-view.mjs";
+import { tomorrowForecast } from "./reset-forecast-view.mjs";
 import { resetTypeKey, validResetTimestamp } from "../public/assets/live-answer.js";
 import { buildFaqEntries, renderJsonLdScript } from "./seo-jsonld.mjs";
 import {
@@ -430,10 +430,14 @@ export async function handleHtmlRequest(request, env, lang) {
         el.setInnerContent(Number(latest?.thanksCount ?? 0).toLocaleString(lang));
       },
     })
-    .on("#resetForecast", {
+    .on("#statForecastLabel", {
       element(el) {
-        el.removeAttribute("hidden");
-        el.setInnerContent(renderResetForecast(data.resetForecast, lang), { html: true });
+        el.setInnerContent(tomorrowForecast(data.resetForecast, lang).label);
+      },
+    })
+    .on("#statForecastVal", {
+      element(el) {
+        el.setInnerContent(tomorrowForecast(data.resetForecast, lang).value);
       },
     })
     .on("#statResetsVal", {

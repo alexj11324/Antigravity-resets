@@ -47,7 +47,7 @@ test('a confirmed event already today conditions tomorrow age=1 but never trains
  assert.notEqual(g.holidayWeighted.daily[0].probability,f.holidayWeighted.daily[0].probability);near(g.baseline.probabilityAny,f.baseline.probabilityAny);
 });
 
-import {renderResetForecast,renderResetForecastMarkdown,forecastPresentation} from '../src/reset-forecast-view.mjs';
+import {tomorrowForecast,renderResetForecast,renderResetForecastMarkdown,forecastPresentation} from '../src/reset-forecast-view.mjs';
 import {validatedRegularEventTimes} from '../src/seed-data.mjs';
 test('existing archive owner, memo hit retains fresh labels/sample and invalidates on UTC rollover/known event/backfill',()=>{
  const raw=rows.map((ms,i)=>({id:`regular-${i}`,type:'regular',timestamp:new Date(ms).toISOString()}));
@@ -65,6 +65,7 @@ test('five localized normal HTML cards show only tomorrow while Markdown preserv
  for(const [i,lang] of ["en","zh-CN","zh-TW","ja","ko"].entries()){
   const p=forecastPresentation(f,lang),h=renderResetForecast(f,lang),m=renderResetForecastMarkdown(f,lang);
   assert.equal(p.rows.length,7);
+  assert.deepEqual(tomorrowForecast(f,lang),{label:labels[i],value:p.rows[0].weighted});
   assert.equal(h,`<p id="resetForecastHeading" class="guide-answer reset-forecast-probability"><span>${labels[i]}</span> <strong>${p.rows[0].weighted}</strong></p>`);
   assert.ok(!h.includes(p.anyWeighted));assert.ok(!h.includes(p.snapshot));assert.ok(!h.includes(p.sample));assert.ok(!h.includes("<details"));assert.ok(!h.includes("<table"));
   for(const x of [p.heading,p.intro,p.anyWeighted,p.anyBaseline,p.snapshot,p.sample,p.validation,p.opm])assert.ok(m.includes(x),lang);
@@ -89,6 +90,7 @@ test('tomorrow-only card uses first weighted daily value, including tiny and una
  for(const [i,value] of values.entries()){
   const synthetic={...f,holidayWeighted:{...f.holidayWeighted,daily:f.holidayWeighted.daily.map((row,j)=>j===0?({...row,probability:value}):row)}};
   const h=renderResetForecast(synthetic,"en");
+  assert.equal(tomorrowForecast(synthetic,"en").value,labels[i].replace("&lt;","<").replace("&gt;",">"));
   assert.ok(h.includes(`<strong>${labels[i]}</strong>`));
   assert.equal((h.match(/<strong>/g)||[]).length,1);
   assert.doesNotMatch(h,/<time|<table|<details|2027-01/);
