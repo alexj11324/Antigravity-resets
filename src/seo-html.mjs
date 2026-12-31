@@ -18,6 +18,7 @@ import {
   SITE_ORIGIN,
   SITE_NAME,
 } from "./seo-data.mjs";
+import { renderResetForecast } from "./reset-forecast-view.mjs";
 import { renderRegularHistorySummary } from "./regular-history-view.mjs";
 import { resetTypeKey, validResetTimestamp } from "../public/assets/live-answer.js";
 import { buildFaqEntries, renderJsonLdScript } from "./seo-jsonld.mjs";
@@ -434,6 +435,12 @@ export async function handleHtmlRequest(request, env, lang) {
       element(el) {
         el.removeAttribute("hidden");
         el.setInnerContent(renderRegularHistorySummary(data.regularHistoryStats, lang), { html: true });
+      },
+    })
+    .on("#resetForecast", {
+      element(el) {
+        el.removeAttribute("hidden");
+        el.setInnerContent(renderResetForecast(data.resetForecast, lang), { html: true });
       },
     })
     .on("#statResetsVal", {

@@ -2,7 +2,8 @@
 // deduplicated data fetch for every server-rendered surface (HTML, Markdown,
 // llms.txt, sitemap).
 
-import { computeStats, computeRegularHistoryStats } from "./seed-data.mjs";
+import { computeStats, computeRegularHistoryStats, validatedRegularEventTimes } from "./seed-data.mjs";
+import { memoizedForecast } from "./reset-forecast.mjs";
 import { listResets } from "./store.mjs";
 import { COPY, LANGUAGES, LANG_PATHS } from "../public/assets/i18n.js";
 
@@ -92,6 +93,8 @@ export async function loadSeoData(env) {
     stats: computeStats(resets),
     regularHistoryStats: computeRegularHistoryStats(resets, generatedAt),
     generatedAt,
+    // Only home/history HTML and Markdown access the fit; sitemap/API/MCP do not.
+    get resetForecast() { return memoizedForecast(validatedRegularEventTimes(resets, generatedAt), generatedAt); },
   };
 }
 

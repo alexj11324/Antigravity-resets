@@ -479,3 +479,22 @@ test("five real server-rendered history pages and home/history Markdown carry th
     assert.ok(home.includes(p.historyPath));
   }
 });
+
+
+test("forecast appears in actual history and home/history Markdown in all five locales without new routes", async()=>{
+  const {loadSeoData}=await import("../src/seo-data.mjs");
+  const {forecastPresentation}=await import("../src/reset-forecast-view.mjs");
+  const data=await loadSeoData(env);
+  assert.equal(data.resetForecast.asOf,data.generatedAt);
+  for(const lang of ["en","zh-CN","zh-TW","ja","ko"]){
+    const prefix=lang==="en"?"":`/${lang}`,p=forecastPresentation(data.resetForecast,lang);
+    const paths=[prefix+"/history",prefix+"/history.md",(prefix||"/index")+".md"];
+    for(const path of paths){
+      const response=await worker.fetch(new Request(SITE+path),env,ctx);assert.equal(response.status,200,path);const content=await response.text();
+      for(const text of [p.heading,p.intro,p.sample])assert.ok(content.includes(text),`${path} ${text}`);
+      if(p.message)assert.ok(content.includes(p.message));else{
+        for(const text of [p.anyWeighted,p.anyBaseline,...p.rows.flatMap(r=>Object.values(r))])assert.ok(content.includes(text),`${path} ${text}`);
+      }
+    }
+  }
+});

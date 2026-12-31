@@ -2375,15 +2375,15 @@ section[id] {
   margin-top: 16px;
 }
 
-.regular-history-summary {
+.regular-history-summary, .reset-forecast-section {
   margin: 0 0 24px;
 }
 
-.regular-history-summary[hidden] {
+.regular-history-summary[hidden], .reset-forecast-section[hidden] {
   display: none;
 }
 
-.regular-history-summary .section-sub {
+.regular-history-summary .section-sub, .reset-forecast-section .section-sub {
   margin: 6px 0 12px;
   overflow-wrap: anywhere;
 }
@@ -2732,3 +2732,10 @@ section[id] {
     animation: none !important;
   }
 }
+
+/* Reset Forecast: keep three compact columns as a real accessible table. */
+.reset-forecast-table { width: 100%; table-layout: fixed; margin: 12px 0; }
+.reset-forecast-table th:first-child, .reset-forecast-table td:first-child { width: 40%; }
+.reset-forecast-table td:not(:first-child) { font-variant-numeric: tabular-nums; }
+.reset-forecast-method { margin-top: 12px; }
+.reset-forecast-method summary { cursor: pointer; font-weight: 600; overflow-wrap: anywhere; }

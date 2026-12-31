@@ -16,6 +16,7 @@ import {
   SITE_ORIGIN,
   SITE_NAME,
 } from "./seo-data.mjs";
+import { renderResetForecastMarkdown } from "./reset-forecast-view.mjs";
 import { HISTORY_COPY_MODIFIED, renderRegularHistoryMarkdown } from "./regular-history-view.mjs";
 import { resetTypeKey, validResetTimestamp } from "../public/assets/live-answer.js";
 import { buildFaqEntries, buildLiveAnswer } from "./seo-jsonld.mjs";
@@ -134,6 +135,8 @@ export async function renderMarkdown(env, lang) {
     `- **${copy.statLongest || "LONGEST WAIT"}:** ${data.stats.longestWaitDays.toFixed(1)}${copy.daysSuffix || "d"}`,
     "",
     renderRegularHistoryMarkdown(data.regularHistoryStats, lang),
+    "",
+    renderResetForecastMarkdown(data.resetForecast, lang),
     "",
     "## Antigravity reset announcements",
     "",
