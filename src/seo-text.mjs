@@ -17,7 +17,8 @@ import {
   SITE_NAME,
 } from "./seo-data.mjs";
 import { buildFaqEntries, buildLiveAnswer } from "./seo-jsonld.mjs";
-import { GUIDE_PATH } from "./guide.mjs";
+import { GUIDE_MODIFIED, GUIDE_PATH } from "./guide.mjs";
+import { HOME_COPY_MODIFIED, RESET_POLICY_SOURCES } from "../public/assets/i18n.js";
 import { HISTORY_PATH } from "./history.mjs";
 
 function mdPath(lang) {
@@ -107,7 +108,7 @@ export async function renderMarkdown(env, lang) {
   const announcements = buildAnnouncementsMarkdown(data.resets || [], lang);
 
   const faq = buildFaqEntries(data, lang)
-    .map((item) => `### ${item.q}\n\n${item.a}\n`)
+    .map((item) => [`### ${item.q}\n\n${item.a}\n`, ...(item.sources || []).map(({ label, url }) => mdLink(label, url))].join("\n"))
     .join("\n");
 
   return [
@@ -211,8 +212,8 @@ export async function renderLlmsTxt(env) {
     "## Terminology",
     "",
     "- **Reset announcement**: A confirmed X post from an official Antigravity account (`@_mohansolo`, `@antigravity`) that grants a quota reset.",
-    "- **Regular reset**: An unscheduled global reset that immediately refills eligible Antigravity limits.",
-    "- **Banked reset**: A saved reset credit granted to eligible accounts that must be redeemed manually before it expires.",
+    `- **Regular reset**: An extra reset that immediately refills affected Antigravity limits. The December 24 and 28, 2026 Gemini announcements explicitly preserved the existing weekly refresh time: [December 24](${RESET_POLICY_SOURCES.dec24}), [December 28](${RESET_POLICY_SOURCES.dec28}).`,
+    `- **Banked reset**: A proposal to save a reset for later, confirmed in development on [November 23, 2026](${RESET_POLICY_SOURCES.banked}). Release date, claim process, eligibility and expiry rules have not been announced. The December regular resets did not establish launch.`,
     "- **Weekly cap**: A ceiling layered above the automatic 5-hour rolling window that pauses routine refreshes once exhausted.",
     "",
     "## Notes",
@@ -231,10 +232,11 @@ export async function renderSitemap(env) {
   // The home cluster really does change when a reset lands. The guide and the
   // API reference do not: giving them the reset date claims freshness they do
   // not have, so each carries its own last content edit.
-  const lastmod = data.stats.latest
+  const latestResetDate = data.stats.latest
     ? new Date(data.stats.latest.timestamp).toISOString().slice(0, 10)
-    : new Date().toISOString().slice(0, 10);
-  const GUIDE_LASTMOD = "2026-11-26";
+    : null;
+  const lastmod = latestResetDate ?? new Date().toISOString().slice(0, 10);
+  const homeLastmod = latestResetDate && latestResetDate > HOME_COPY_MODIFIED ? latestResetDate : HOME_COPY_MODIFIED;
   const API_DOCS_LASTMOD = "2026-11-26";
 
   const alternates = LANG_CODES.map(
@@ -257,7 +259,7 @@ export async function renderSitemap(env) {
       "  <url>",
       `    <loc>${langUrl(code)}</loc>`,
       `    ${alternates}`,
-      `    <lastmod>${lastmod}</lastmod>`,
+      `    <lastmod>${homeLastmod}</lastmod>`,
       "    <changefreq>hourly</changefreq>",
       `    <priority>${code === "en" ? "1.0" : "0.9"}</priority>`,
       "  </url>",
@@ -293,7 +295,7 @@ export async function renderSitemap(env) {
           "  <url>",
           `    <loc>${SITE_ORIGIN}${path}</loc>`,
           `    ${guideAlternates}`,
-          `    <lastmod>${GUIDE_LASTMOD}</lastmod>`,
+          `    <lastmod>${GUIDE_MODIFIED}</lastmod>`,
           "    <changefreq>monthly</changefreq>",
           `    <priority>0.7</priority>`,
           "  </url>",

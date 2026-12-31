@@ -147,21 +147,26 @@ export function renderSponsorRailHtml(side, lang, sponsors = SPONSORS) {
 }
 
 /**
- * @param {Array<{q: string, a: string}>} entries
+ * @param {Array<{q: string, a: string, sources?: Array<{label: string, url: string}>}>} entries
  */
 export function renderFaqHtml(entries) {
   return entries
     .map((item, idx) => {
       const open = idx === 0;
+      const links = (item.sources || []).flatMap(({ label, url }) => {
+        const href = safeHttpsUrl(url);
+        return href ? [`<a class="text-link" href="${escapeHtml(href)}">${escapeHtml(label)}</a>`] : [];
+      });
       return [
         '<div class="faq-item">',
         `<button type="button" class="faq-trigger" aria-expanded="${open}">`,
         `<span>${escapeHtml(item.q)}</span>`,
         '<span class="faq-icon" aria-hidden="true">+</span>',
         "</button>",
-        `<div class="faq-body${open ? " is-open" : ""}">`,
+        `<div class="faq-body${open ? " is-open" : ""}"${open ? "" : " inert"}>`,
         '<div class="faq-body-inner">',
         `<p class="faq-answer">${escapeHtml(item.a)}</p>`,
+        links.length ? `<p class="faq-answer faq-sources">${links.join(" · ")}</p>` : "",
         "</div></div></div>",
       ].join("");
     })

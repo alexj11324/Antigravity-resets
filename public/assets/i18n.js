@@ -1,5 +1,14 @@
 // 5-language UI copy for Antigravity Resets (zero em-dashes or spaced en-dashes).
 
+// Date of the latest substantive FAQ copy edit, independent of reset history.
+export const HOME_COPY_MODIFIED = "2026-12-31";
+
+export const RESET_POLICY_SOURCES = Object.freeze({
+  banked: "https://x.com/_mohansolo/status/2124962746844565692",
+  dec24: "https://x.com/_mohansolo/status/2136233307503525904",
+  dec28: "https://x.com/_mohansolo/status/2137657618319728735",
+});
+
 export const LANGUAGES = [
   { code: "en", label: "English" },
   { code: "zh-CN", label: "简体中文" },
@@ -60,7 +69,7 @@ export const COPY = {
     typeRegular: "Regular reset",
     typeBanked: "Banked reset",
     typeRegularTip: "An immediate one-off quota reset applied to Antigravity accounts outside your usual 5-hour rolling window and weekly cap. Banked resets are also in development by the Antigravity team.",
-    typeBankedTip: "A claimable banked reset credit that you can save and redeem later when your quota runs low.",
+    typeBankedTip: "A proposed reset credit that could be saved for later. Claim, eligibility and expiration rules have not been announced.",
     thanksBtn: "thanks",
     thanksRateLimited: "Too many thanks. Please try again later.",
     thanksFailed: "Couldn't send your thanks. Please try again.",
@@ -88,8 +97,8 @@ export const COPY = {
     close: "Close",
     historyHeading: "Antigravity reset history",
     legendRegular: "regular",
-    legendBanked: "banked (soon)",
-    legendBankedTip: "Banked resets are actively in development by the Antigravity team (confirmed by Varun Mohan on Nov 23 and team engineers). Once live, claimable banked resets will appear here in peach.",
+    legendBanked: "banked (in development)",
+    legendBankedTip: "Varun Mohan confirmed development on Nov 23, 2026. Release date, how to claim, eligibility and expiration rules have not been announced. Verified banked resets would appear here in peach.",
     legendNone: "no reset",
     tipRegularTitle: "Regular reset",
     tipBankedTitle: "Banked reset",
@@ -129,8 +138,14 @@ export const COPY = {
         a: "Check the status card for the most recent verified reset. Check Settings > Models or run /usage in the Antigravity CLI for your own quota.",
       },
       {
-        q: "Are banked resets coming to Antigravity?",
-        a: "Varun Mohan confirmed on Nov 23, 2026 that banked resets were in development. The Antigravity team has not announced a release date.",
+        q: "What is a banked reset, and is it available now?",
+        a: "On Nov 23, 2026, Varun Mohan confirmed that banked resets were in development. The idea is to save a reset for later; the release date, claim process, eligibility and expiry rules have not been announced. The Dec 24 and Dec 28 regular Gemini resets did not establish that banked resets had launched.",
+        sources: [{ label: "November 23 announcement", url: RESET_POLICY_SOURCES.banked }],
+      },
+      {
+        q: "Does an extra Antigravity reset change my weekly refresh time?",
+        a: "No for the Gemini resets announced on Dec 24 and Dec 28, 2026: Varun Mohan said they leave the existing weekly refresh time unchanged. For example, if your regular refresh is scheduled for Thursday and an extra reset arrives Tuesday under this rule, Thursday remains scheduled. Check Settings > Models or /usage for your own schedule.",
+        sources: [{ label: "December 24 announcement", url: RESET_POLICY_SOURCES.dec24 }, { label: "December 28 confirmation", url: RESET_POLICY_SOURCES.dec28 }],
       },
       {
         q: "How often does Antigravity quota refresh by plan?",
@@ -175,7 +190,7 @@ export const COPY = {
     typeRegular: "常规重置",
     typeBanked: "留存重置",
     typeRegularTip: "官方在常规 5 小时滚动窗口与周限额之外，直接向 Antigravity 账号推送的即时配额刷新。Antigravity 团队也正在开发 Banked Reset（留存重置）。",
-    typeBankedTip: "可留存、在需要时手动兑换使用的重置额度。",
+    typeBankedTip: "一种拟议的可留待日后使用的重置额度。领取、适用资格和失效规则尚未公布。",
     thanksBtn: "感谢",
     thanksRateLimited: "感谢次数太多，请稍后再试。",
     thanksFailed: "发送失败，请重试。",
@@ -203,8 +218,8 @@ export const COPY = {
     close: "关闭",
     historyHeading: "Antigravity 重置历史",
     legendRegular: "常规重置",
-    legendBanked: "留存重置 (即将上线)",
-    legendBankedTip: "Banked Resets（可留存手动领取的重置额度）已在开发中：Varun Mohan 在 11 月 23 日已确认正在推进，Antigravity 团队工程师也在积极开发中。上线后这里会自动以蜜桃色区分展示。",
+    legendBanked: "留存重置（开发中）",
+    legendBankedTip: "Varun Mohan 于 2026 年 11 月 23 日确认正在开发。上线日期、领取方式、适用资格及失效规则尚未公布。经核实的留存重置将以蜜桃色显示。",
     legendNone: "无重置",
     tipRegularTitle: "常规重置",
     tipBankedTitle: "留存重置",
@@ -244,8 +259,14 @@ export const COPY = {
         a: "在顶部状态卡查看最近一次已核实的重置。打开 Settings > Models，或在 Antigravity CLI 中运行 /usage，即可查看个人配额。",
       },
       {
-        q: "Antigravity 会有 Banked Reset（留存重置）吗？",
-        a: "Varun Mohan 于 2026 年 11 月 23 日确认，Banked Reset（留存重置）正在开发。Antigravity 团队尚未公布上线日期。",
+        q: "什么是 Banked Reset（留存重置）？现在能用吗？",
+        a: "Varun Mohan 于 2026 年 11 月 23 日确认正在开发 Banked Reset（留存重置）。构想是保留一次重置供日后使用；上线日期、领取方式、适用资格及失效规则尚未公布。12 月 24 日和 28 日的常规 Gemini 额外重置不能证明留存重置已经上线。",
+        sources: [{ label: "11 月 23 日原帖", url: RESET_POLICY_SOURCES.banked }],
+      },
+      {
+        q: "Antigravity 额外重置会改变我的每周刷新时间吗？",
+        a: "2026 年 12 月 24 日和 28 日公告的 Gemini 额外重置不会改变原定每周刷新时间，这是 Varun Mohan 明确说明的规则。例如，原定周四刷新，若按这项规则在周二收到额外重置，周四仍按原计划刷新。请通过 Settings > Models 或 /usage 核对个人刷新安排。",
+        sources: [{ label: "12 月 24 日原帖", url: RESET_POLICY_SOURCES.dec24 }, { label: "12 月 28 日确认公告", url: RESET_POLICY_SOURCES.dec28 }],
       },
       {
         q: "Antigravity 各套餐的配额多久刷新一次？",
@@ -290,7 +311,7 @@ export const COPY = {
     typeRegular: "常規重置",
     typeBanked: "留存重置",
     typeRegularTip: "官方在常規 5 小時滾動視窗與週限額之外，直接向帳號推送的即時配額刷新。Antigravity 團隊也正在開發 Banked Reset。",
-    typeBankedTip: "可留存、在需要時手動兌換使用的重置額度。",
+    typeBankedTip: "一種擬議的可留待日後使用的重置額度。領取方式、適用資格及失效規則尚未公布。",
     thanksBtn: "感謝",
     thanksRateLimited: "感謝次數太多，請稍後再試。",
     thanksFailed: "傳送失敗，請重試。",
@@ -318,8 +339,8 @@ export const COPY = {
     close: "關閉",
     historyHeading: "Antigravity 重置歷史",
     legendRegular: "常規重置",
-    legendBanked: "留存重置 (即將上線)",
-    legendBankedTip: "Banked Resets 正在積極開發中（Varun Mohan 於 11 月 23 日確認，團隊工程師亦正在開發）。上線後將以蜜桃色標示。",
+    legendBanked: "留存重置（開發中）",
+    legendBankedTip: "Varun Mohan 於 2026 年 11 月 23 日確認正在開發。上線日期、領取方式、適用資格及失效規則尚未公布。經查證的留存重置將以蜜桃色顯示。",
     legendNone: "無重置",
     tipRegularTitle: "常規重置",
     tipBankedTitle: "留存重置",
@@ -359,8 +380,14 @@ export const COPY = {
         a: "查看頂部主狀態卡即可掌握最近一次官方配額重置時間，同時建議在 IDE 或 CLI 中確認個人剩餘額度。",
       },
       {
-        q: "Antigravity 會有 Banked Reset（留存重置）嗎？",
-        a: "Varun Mohan 於 2026 年 11 月 23 日確認，Banked Reset（留存重置）正在開發。Antigravity 團隊尚未公布上線日期。",
+        q: "什麼是 Banked Reset（留存重置）？現在能使用嗎？",
+        a: "Varun Mohan 於 2026 年 11 月 23 日確認正在開發 Banked Reset（留存重置）。構想是保留一次重置供日後使用；上線日期、領取方式、適用資格及失效規則尚未公布。12 月 24 日與 28 日的一般 Gemini 額外重置不能證明留存重置已上線。",
+        sources: [{ label: "11 月 23 日原始貼文", url: RESET_POLICY_SOURCES.banked }],
+      },
+      {
+        q: "Antigravity 額外重置會改變我的每週更新時間嗎？",
+        a: "2026 年 12 月 24 日及 28 日公告的 Gemini 額外重置不會改變原訂每週更新時間，Varun Mohan 已明確說明。例如，原訂週四更新，若依此規則在週二收到額外重置，週四仍按原計畫更新。請透過 Settings > Models 或 /usage 確認個人的更新安排。",
+        sources: [{ label: "12 月 24 日原始貼文", url: RESET_POLICY_SOURCES.dec24 }, { label: "12 月 28 日確認公告", url: RESET_POLICY_SOURCES.dec28 }],
       },
       {
         q: "Antigravity 各方案的配額多久更新一次？",
@@ -405,7 +432,7 @@ export const COPY = {
     typeRegular: "通常リセット",
     typeBanked: "バンクド",
     typeRegularTip: "通常の 5 時間サイクルや週間上限とは別に即時配布される公式クォータリセットです。Banked resets も現在開発中です。",
-    typeBankedTip: "任意のタイミングで手動適用できる繰り越しリセット枠です。",
+    typeBankedTip: "後で使うために取っておくリセット枠の構想です。受け取り方、対象条件、有効期限のルールは未発表です。",
     thanksBtn: "ありがとう",
     thanksRateLimited: "回数が多すぎます。しばらくしてからお試しください。",
     thanksFailed: "送信できませんでした。もう一度お試しください。",
@@ -433,8 +460,8 @@ export const COPY = {
     close: "閉じる",
     historyHeading: "Antigravity リセット履歴",
     legendRegular: "通常リセット",
-    legendBanked: "バンクド (開発中)",
-    legendBankedTip: "Banked resets（任意のタイミングで使えるリセット枠）は Antigravity チームが現在開発中です（11 月 23 日に Varun Mohan も言及）。提供開始後はピーチ色で表示されます。",
+    legendBanked: "バンクド（開発中）",
+    legendBankedTip: "2026 年 11 月 23 日に Varun Mohan が開発中であることを確認しました。提供開始日、受け取り方、対象条件、有効期限のルールは未発表です。確認済みの banked reset はピーチ色で表示します。",
     legendNone: "なし",
     tipRegularTitle: "通常リセット",
     tipBankedTitle: "バンクドリセット",
@@ -474,8 +501,14 @@ export const COPY = {
         a: "ページ上部の最新ステータスをご確認ください。反映まで数分かかる場合があるため IDE や CLI でもご確認ください。",
       },
       {
-        q: "Antigravity に Banked resets は登場しますか？",
-        a: "Varun Mohan は 2026 年 11 月 23 日に Banked resets が開発中であることを明らかにしました。Antigravity チームは公開日を発表していません。",
+        q: "Banked reset とは何ですか？ もう利用できますか？",
+        a: "2026 年 11 月 23 日に Varun Mohan は、後から使えるようにリセットを取っておく banked reset を開発中だと述べました。提供開始日、受け取り方、対象条件、有効期限のルールは未発表です。12 月 24 日と 28 日の通常の Gemini 追加リセットは banked reset の提供開始を示すものではありません。",
+        sources: [{ label: "11 月 23 日の発表", url: RESET_POLICY_SOURCES.banked }],
+      },
+      {
+        q: "Antigravity の追加リセットで週間更新時刻は変わりますか？",
+        a: "2026 年 12 月 24 日と 28 日に発表された Gemini の追加リセットについて、Varun Mohan は既存の週間更新時刻が変わらないと説明しました。例えば木曜に更新予定で、このルールに従って火曜に追加リセットがあっても、木曜の予定は維持されます。個人の予定は Settings > Models または /usage で確認してください。",
+        sources: [{ label: "12 月 24 日の告知", url: RESET_POLICY_SOURCES.dec24 }, { label: "12 月 28 日の確認告知", url: RESET_POLICY_SOURCES.dec28 }],
       },
       {
         q: "Antigravity のクォータはプランごとにいつ更新されますか？",
@@ -520,7 +553,7 @@ export const COPY = {
     typeRegular: "일반 리셋",
     typeBanked: "적립 리셋",
     typeRegularTip: "기본 5시간 및 주간 주기와 별개로 계정에 즉시 적용되는 공식 할당량 초기화입니다. Banked resets도 현재 개발 중입니다.",
-    typeBankedTip: "할당량이 부족할 때 직접 꺼내 쓸 수 있는 적립형 리셋 크레딧입니다.",
+    typeBankedTip: "나중에 쓰기 위해 보관하는 리셋 크레딧의 구상입니다. 받는 방법, 대상 조건, 만료 규칙은 발표되지 않았습니다.",
     thanksBtn: "감사해요",
     thanksRateLimited: "요청이 너무 많습니다. 잠시 후 다시 시도해 주세요.",
     thanksFailed: "전송하지 못했습니다. 다시 시도해 주세요.",
@@ -548,8 +581,8 @@ export const COPY = {
     close: "닫기",
     historyHeading: "Antigravity 리셋 히스토리",
     legendRegular: "일반 리셋",
-    legendBanked: "적립 리셋 (출시 예정)",
-    legendBankedTip: "Banked resets 기능은 Antigravity 팀이 현재 개발 중입니다(11월 23일 Varun Mohan 확인). 출시되면 이곳에 피치 색상으로 자동 표시됩니다.",
+    legendBanked: "적립 리셋(개발 중)",
+    legendBankedTip: "2026년 11월 23일 Varun Mohan이 개발 중이라고 밝혔습니다. 출시일, 받는 방법, 대상 조건, 만료 규칙은 발표되지 않았습니다. 확인된 적립 리셋은 피치 색상으로 표시합니다.",
     legendNone: "없음",
     tipRegularTitle: "일반 리셋",
     tipBankedTitle: "적립 리셋",
@@ -589,8 +622,14 @@ export const COPY = {
         a: "상단 메인 상태 카드에서 가장 최근 공식 리셋 시각을 확인할 수 있습니다. 리전별 전파에 몇 분 걸릴 수 있으니 IDE나 CLI에서도 확인해 주세요.",
       },
       {
-        q: "Antigravity에도 Banked resets가 나오나요?",
-        a: "Varun Mohan은 2026년 11월 23일에 적립 리셋(Banked resets)을 개발 중이라고 밝혔습니다. Antigravity 팀은 출시일을 발표하지 않았습니다.",
+        q: "Banked reset(적립 리셋)이란 무엇이며 지금 사용할 수 있나요?",
+        a: "2026년 11월 23일 Varun Mohan은 나중에 사용하도록 리셋을 보관하는 적립 리셋을 개발 중이라고 밝혔습니다. 출시일, 받는 방법, 대상 조건, 만료 규칙은 발표되지 않았습니다. 12월 24일과 28일의 일반 Gemini 추가 리셋은 적립 리셋 출시를 의미하지 않습니다.",
+        sources: [{ label: "11월 23일 공지", url: RESET_POLICY_SOURCES.banked }],
+      },
+      {
+        q: "Antigravity 추가 리셋으로 주간 갱신 시간이 바뀌나요?",
+        a: "2026년 12월 24일과 28일에 발표된 Gemini 추가 리셋에 대해 Varun Mohan은 기존 주간 갱신 시간이 바뀌지 않는다고 설명했습니다. 예를 들어 목요일 갱신 예정이고 이 규칙에 따라 화요일에 추가 리셋을 받아도 목요일 일정은 유지됩니다. 개인 일정은 Settings > Models 또는 /usage에서 확인하세요.",
+        sources: [{ label: "12월 24일 공지", url: RESET_POLICY_SOURCES.dec24 }, { label: "12월 28일 확인 공지", url: RESET_POLICY_SOURCES.dec28 }],
       },
       {
         q: "Antigravity 할당량은 요금제별로 얼마나 자주 갱신되나요?",
