@@ -22,12 +22,16 @@ export function forecastPresentation(f,lang){
  if(f.status!=='experimental')return {...common,rows:[],message:f.status==='insufficient-history'?copy.none:copy.unavailable};
  return {...common,rows:f.holidayWeighted.daily.map((d,i)=>({date:d.date,weighted:pct(d.probability),baseline:pct(f.baseline.daily[i].probability)})),anyWeighted:pct(f.holidayWeighted.probabilityAny),anyBaseline:pct(f.baseline.probabilityAny)};
 }
-export function renderResetForecast(f,lang){
+export function tomorrowForecast(f,lang){
  const label=TOMORROW[lang]||TOMORROW.en;
  const probability=f.status==='experimental'?f.holidayWeighted?.daily?.[0]?.probability:undefined;
  const value=Number.isFinite(probability)&&probability>=0&&probability<=1
   ? probability>0&&probability<0.0005?"<0.1%":probability<1&&probability>0.9995?">99.9%":pct(probability)
   : "—";
+ return {label,value};
+}
+export function renderResetForecast(f,lang){
+ const {label,value}=tomorrowForecast(f,lang);
  return `<p id="resetForecastHeading" class="guide-answer reset-forecast-probability"><span>${escapeHtml(label)}</span> <strong>${escapeHtml(value)}</strong></p>`;
 }
 export function renderResetForecastMarkdown(f,lang){
