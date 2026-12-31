@@ -697,7 +697,10 @@ function syncFaqOpenState() {
     const btn = wrap.querySelector(".faq-trigger");
     const body = wrap.querySelector(".faq-body");
     if (btn) btn.setAttribute("aria-expanded", String(isOpen));
-    if (body) body.classList.toggle("is-open", isOpen);
+    if (body) {
+      body.classList.toggle("is-open", isOpen);
+      body.inert = !isOpen;
+    }
   });
 }
 
@@ -742,12 +745,26 @@ function renderFaq() {
 
     const body = document.createElement("div");
     body.className = `faq-body${isOpen ? " is-open" : ""}`;
+    body.inert = !isOpen;
     const bodyInner = document.createElement("div");
     bodyInner.className = "faq-body-inner";
     const ans = document.createElement("p");
     ans.className = "faq-answer";
     ans.textContent = idx === 0 ? liveAnswer || item.a : item.a;
     bodyInner.appendChild(ans);
+    if (item.sources?.length) {
+      const sources = document.createElement("p");
+      sources.className = "faq-answer faq-sources";
+      item.sources.forEach(({ label, url }, index) => {
+        if (index > 0) sources.append(" · ");
+        const link = document.createElement("a");
+        link.className = "text-link";
+        link.href = url; // Fixed, first-party-maintained source URLs from locale copy.
+        link.textContent = label;
+        sources.appendChild(link);
+      });
+      bodyInner.appendChild(sources);
+    }
     body.appendChild(bodyInner);
 
     btn.addEventListener("click", () => {
@@ -1454,7 +1471,7 @@ els.resetTypeBtn.addEventListener("click", (e) => {
   els.resetTypeBtn.setAttribute("aria-expanded", String(state.heroTipLocked));
 });
 
-// Banked (soon) legend hover/focus/click tooltip
+// Banked (in development) legend hover/focus/click tooltip
 els.legendBankedBtn.addEventListener("mouseenter", () => {
   els.bankedLegendTip.hidden = false;
 });

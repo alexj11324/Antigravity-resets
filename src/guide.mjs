@@ -5,11 +5,11 @@
 import { copyFor, escapeHtml, jsonForScript, langUrl, SITE_ORIGIN, SITE_NAME } from "./seo-data.mjs";
 import { HISTORY_PATH } from "./history.mjs";
 import { buildOrganizationNode } from "./seo-jsonld.mjs";
-import { OFFICIAL_ACCOUNTS } from "./seed-data.mjs";
+import { RESET_POLICY_SOURCES } from "../public/assets/i18n.js";
 
 // Bumped when the guide copy below changes. Kept next to the copy so a content
 // edit and its schema date are one diff.
-const GUIDE_MODIFIED = "2026-12-06";
+export const GUIDE_MODIFIED = "2026-12-31";
 
 const PLANS_URL = "https://antigravity.google/docs/plans/#baseline-quota";
 const CLI_USAGE_URL = "https://antigravity.google/docs/cli/commands/usage/";
@@ -48,9 +48,14 @@ const COPY = {
         p: "This tracker calls a broad, extra quota reset an official reset when it is announced by an Antigravity team account on X. Each verified entry includes the original post, its timestamp, and the affected models when known.",
       },
       {
+        h: "Does an extra reset change the weekly refresh time?",
+        p: "On December 24, 2026, Varun Mohan explained that the extra Gemini quota reset for all Antigravity users would leave the existing weekly refresh time unchanged. He confirmed the same rule for the December 28 extra Gemini reset. Those announcements concern regular extra resets, not the launch of banked resets.",
+        source: { label: "December 24 announcement on X", url: RESET_POLICY_SOURCES.dec24 },
+      },
+      {
         h: "Banked resets",
-        p: "On November 23, 2026, Varun Mohan said the team was working on banked resets. The idea is to save a reset for later. That post leaves the claim process open. The tracker marks a drop as banked when the team confirms that a claimable reset is available.",
-        source: { label: "Varun Mohan’s announcement on X", url: OFFICIAL_ACCOUNTS.bankedRefUrl },
+        p: "On November 23, 2026, Varun Mohan said the team was working on banked resets. The idea is to save a reset for later. No release date, claim process, eligibility or expiry rules have been announced. The tracker marks a drop as banked only after the team confirms availability. These regular December resets do not establish that banked resets have launched.",
+        source: { label: "Varun Mohan’s announcement on X", url: RESET_POLICY_SOURCES.banked },
       },
       {
         h: "Checking your own remaining quota",
@@ -63,7 +68,8 @@ const COPY = {
       },
       {
         h: "A worked example",
-        p: "If you are on paid Pro and have reached your weekly limit, check your own quota panel for the current status. The fact that five hours have passed does not mean you have quota available again. A verified extra reset announcement will appear in the tracker with the original post and its scope.",
+        p: "If you are on paid Pro and have reached your weekly limit, check your own quota panel for the current status. The fact that five hours have passed does not mean you have quota available again. A verified extra reset announcement will appear in the tracker with the original post and its scope. For example, suppose your weekly refresh is scheduled for Thursday and an extra reset arrives on Tuesday under the announced rule. Thursday remains scheduled; this is an illustration, not your actual account schedule. Verify the date in your quota panel.",
+        source: { label: "December 28 confirmation on X", url: RESET_POLICY_SOURCES.dec28 },
       },
       {
         h: "What counts toward the archive",
@@ -104,9 +110,14 @@ const COPY = {
         p: "Antigravity 团队账号在 X 上宣布的、面向广泛用户的额外配额重置，就是本追踪器所说的官方重置。每条已核实的记录都附有原帖、发布时间，以及已知的受影响模型。",
       },
       {
+        h: "额外重置会改变每周刷新时间吗？",
+        p: "2026 年 12 月 24 日，Varun Mohan 说明面向 Antigravity 全体用户的 Gemini 额外配额重置不会改变原定每周刷新时间。12 月 28 日的 Gemini 额外重置再次确认同一规则。这两次是常规额外重置，并非留存重置上线公告。",
+        source: { label: "12 月 24 日 X 原帖", url: RESET_POLICY_SOURCES.dec24 },
+      },
+      {
         h: "可留待以后领取的重置（banked reset）",
-        p: "2026 年 11 月 23 日，Varun Mohan 表示团队正在开发 banked reset。这个名称指的是先保留一次重置，留待日后使用。那条帖子没有说明领取方式。团队确认已有可领取的重置时，追踪器会将其标为 banked。",
-        source: { label: "Varun Mohan 在 X 上的说明", url: OFFICIAL_ACCOUNTS.bankedRefUrl },
+        p: "2026 年 11 月 23 日，Varun Mohan 表示团队正在开发 banked reset。这个名称指的是先保留一次重置，留待日后使用。上线日期、领取方式、适用资格及失效规则尚未公布。只有团队确认可领取后，追踪器才会将其标为 banked。12 月的常规额外重置不能证明留存重置已经上线。",
+        source: { label: "Varun Mohan 在 X 上的说明", url: RESET_POLICY_SOURCES.banked },
       },
       {
         h: "如何查看自己的剩余配额",
@@ -119,7 +130,8 @@ const COPY = {
       },
       {
         h: "一个具体例子",
-        p: "如果你使用付费 Pro 并已达到每周上限，请在自己的配额面板查看当前状态。即使已经过去 5 小时，配额也未必已经恢复。追踪器会为已核实的额外重置附上原帖，并注明适用范围。",
+        p: "如果你使用付费 Pro 并已达到每周上限，请在自己的配额面板查看当前状态。即使已经过去 5 小时，配额也未必已经恢复。追踪器会为已核实的额外重置附上原帖，并注明适用范围。例如，假设原定周四刷新，按公告规则在周二收到额外重置，周四仍按原计划刷新。这只是示例，不代表你的个人账户安排；请在配额面板核对日期。",
+        source: { label: "12 月 28 日 X 确认公告", url: RESET_POLICY_SOURCES.dec28 },
       },
       {
         h: "哪些事件会进入已确认档案",
@@ -160,9 +172,14 @@ const COPY = {
         p: "Antigravity 團隊帳號在 X 上宣布的、適用於廣泛使用者的額外配額重置，就是本追蹤器所說的官方重置。每筆已查證的紀錄都附有原始貼文、發布時間和已知的受影響模型。",
       },
       {
+        h: "額外重置會改變每週更新時間嗎？",
+        p: "2026 年 12 月 24 日，Varun Mohan 說明面向 Antigravity 全體使用者的 Gemini 額外配額重置不會改變原訂每週更新時間。12 月 28 日的 Gemini 額外重置再次確認同一規則。這兩次是一般額外重置，並非留存重置上線公告。",
+        source: { label: "12 月 24 日 X 原始貼文", url: RESET_POLICY_SOURCES.dec24 },
+      },
+      {
         h: "可留待日後領取的重置（banked reset）",
-        p: "2026 年 11 月 23 日，Varun Mohan 表示團隊正在開發 banked reset。這個名稱指的是先保留一次重置，留待日後使用。那則貼文沒有說明領取方式。團隊確認已有可領取的重置時，追蹤器會將其標為 banked。",
-        source: { label: "Varun Mohan 在 X 上的說明", url: OFFICIAL_ACCOUNTS.bankedRefUrl },
+        p: "2026 年 11 月 23 日，Varun Mohan 表示團隊正在開發 banked reset。這個名稱指的是先保留一次重置，留待日後使用。上線日期、領取方式、適用資格及失效規則尚未公布。只有團隊確認可領取後，追蹤器才會將其標為 banked。12 月的一般額外重置不能證明留存重置已上線。",
+        source: { label: "Varun Mohan 在 X 上的說明", url: RESET_POLICY_SOURCES.banked },
       },
       {
         h: "如何查看自己的剩餘配額",
@@ -175,7 +192,8 @@ const COPY = {
       },
       {
         h: "一個具體例子",
-        p: "如果你使用付費 Pro 並已達到每週上限，請在自己的配額面板查看當前狀態。即使已經過了 5 小時，配額也未必已恢復。追蹤器會為已查證的額外重置附上原始貼文，並註明適用範圍。",
+        p: "如果你使用付費 Pro 並已達到每週上限，請在自己的配額面板查看當前狀態。即使已經過了 5 小時，配額也未必已恢復。追蹤器會為已查證的額外重置附上原始貼文，並註明適用範圍。例如，假設原訂週四更新，依公告規則在週二收到額外重置，週四仍按原計畫更新。這只是範例，不代表你的個人帳號安排；請在配額面板確認日期。",
+        source: { label: "12 月 28 日 X 確認公告", url: RESET_POLICY_SOURCES.dec28 },
       },
       {
         h: "哪些事件會列入已確認紀錄",
@@ -216,9 +234,14 @@ const COPY = {
         p: "このサイトでは、Antigravity チームのアカウントが X で告知した、広い範囲のユーザーに適用される追加のクォータリセットを公式リセットと呼びます。確認済みの記録には、投稿へのリンクと投稿時刻、判明している対象モデルを掲載します。",
       },
       {
+        h: "追加リセットで週間更新時刻は変わりますか？",
+        p: "2026 年 12 月 24 日に Varun Mohan は、Antigravity の全ユーザーを対象とした Gemini の追加クォータリセットでは既存の週間更新時刻が変わらないと説明しました。12 月 28 日の Gemini 追加リセットでも同じルールを確認しました。これらは通常の追加リセットであり、banked reset の提供開始ではありません。",
+        source: { label: "12 月 24 日の X 告知", url: RESET_POLICY_SOURCES.dec24 },
+      },
+      {
         h: "後から受け取るリセット（banked reset）",
-        p: "2026 年 11 月 23 日に Varun Mohan は、チームが banked reset に取り組んでいると述べました。リセットを取っておいて後で使うという構想です。投稿では具体的な受け取り方には触れていません。受け取り可能になったとチームが確認した場合、このサイトでは banked と表示します。",
-        source: { label: "Varun Mohan の X での発表", url: OFFICIAL_ACCOUNTS.bankedRefUrl },
+        p: "2026 年 11 月 23 日に Varun Mohan は、チームが banked reset に取り組んでいると述べました。リセットを取っておいて後で使うという構想です。提供開始日、受け取り方、対象条件、有効期限のルールは未発表です。受け取り可能になったとチームが確認した場合にのみ、このサイトでは banked と表示します。12 月の通常の追加リセットは banked reset の提供開始を示すものではありません。",
+        source: { label: "Varun Mohan の X での発表", url: RESET_POLICY_SOURCES.banked },
       },
       {
         h: "自分のクォータ残量を確認する方法",
@@ -231,7 +254,8 @@ const COPY = {
       },
       {
         h: "具体例",
-        p: "有料 Pro で週ごとの上限に達した場合は、自分のクォータパネルで現在の状態を確認してください。5 時間が経過した時点でクォータが使えるようになるとは限りません。確認済みの追加リセットは、元の投稿と適用範囲を添えて掲載します。",
+        p: "有料 Pro で週ごとの上限に達した場合は、自分のクォータパネルで現在の状態を確認してください。5 時間が経過した時点でクォータが使えるようになるとは限りません。確認済みの追加リセットは、元の投稿と適用範囲を添えて掲載します。例えば、週間更新が木曜の予定で、発表されたルールに従って火曜に追加リセットがあっても、木曜の予定は維持されます。これは例であり、個人のアカウント予定ではありません。クォータパネルで日付を確認してください。",
+        source: { label: "12 月 28 日の X 確認告知", url: RESET_POLICY_SOURCES.dec28 },
       },
       {
         h: "確認済みとして記録する条件",
@@ -272,9 +296,14 @@ const COPY = {
         p: "이 사이트에서 공식 리셋은 Antigravity 팀 계정이 X에서 공지한 추가 할당량 리셋으로, 여러 사용자에게 폭넓게 적용되는 경우를 말합니다. 확인된 기록에는 원문 링크와 게시 시각, 확인 가능한 대상 모델이 포함됩니다.",
       },
       {
+        h: "추가 리셋으로 주간 갱신 시간이 바뀌나요?",
+        p: "2026년 12월 24일 Varun Mohan은 모든 Antigravity 사용자를 대상으로 한 Gemini 추가 할당량 리셋에서 기존 주간 갱신 시간이 바뀌지 않는다고 설명했습니다. 12월 28일 Gemini 추가 리셋에서도 같은 규칙을 확인했습니다. 이 공지들은 일반 추가 리셋에 관한 것이며 적립 리셋 출시 발표가 아닙니다.",
+        source: { label: "12월 24일 X 공지", url: RESET_POLICY_SOURCES.dec24 },
+      },
+      {
         h: "나중에 받을 수 있는 리셋(banked reset)",
-        p: "2026년 11월 23일, Varun Mohan은 팀이 banked reset을 개발하고 있다고 밝혔습니다. 리셋을 보관했다가 나중에 사용한다는 구상입니다. 해당 게시물에서는 받는 방법을 밝히지 않았습니다. 팀이 받을 수 있는 리셋을 확인하면 이 사이트는 해당 기록에 banked라고 표시합니다.",
-        source: { label: "Varun Mohan의 X 공지", url: OFFICIAL_ACCOUNTS.bankedRefUrl },
+        p: "2026년 11월 23일, Varun Mohan은 팀이 banked reset을 개발하고 있다고 밝혔습니다. 리셋을 보관했다가 나중에 사용한다는 구상입니다. 출시일, 받는 방법, 대상 조건, 만료 규칙은 발표되지 않았습니다. 팀이 실제로 받을 수 있다고 확인한 경우에만 banked로 표시합니다. 12월의 일반 추가 리셋은 적립 리셋 출시를 의미하지 않습니다.",
+        source: { label: "Varun Mohan의 X 공지", url: RESET_POLICY_SOURCES.banked },
       },
       {
         h: "내 남은 할당량 확인",
@@ -287,7 +316,8 @@ const COPY = {
       },
       {
         h: "구체적인 예",
-        p: "유료 Pro에서 주간 한도에 도달했다면 할당량 패널에서 현재 상태를 확인하세요. 5시간이 지났더라도 할당량을 다시 사용할 수 있다는 보장은 없습니다. 추가 리셋이 확인되면 이 사이트에서 원문 게시물과 적용 범위를 확인할 수 있습니다.",
+        p: "유료 Pro에서 주간 한도에 도달했다면 할당량 패널에서 현재 상태를 확인하세요. 5시간이 지났더라도 할당량을 다시 사용할 수 있다는 보장은 없습니다. 추가 리셋이 확인되면 이 사이트에서 원문 게시물과 적용 범위를 확인할 수 있습니다. 예를 들어 목요일에 주간 갱신이 예정되어 있고 발표된 규칙에 따라 화요일에 추가 리셋을 받더라도 목요일 일정은 유지됩니다. 이는 예시일 뿐 개인 계정 일정이 아닙니다. 할당량 패널에서 날짜를 확인하세요.",
+        source: { label: "12월 28일 X 확인 공지", url: RESET_POLICY_SOURCES.dec28 },
       },
       {
         h: "확인된 기록에 포함되는 기준",

@@ -362,3 +362,70 @@ test("original posts cannot break out of the Markdown document", async () => {
   assert.match(md, /> \\# heading/);
   assert.match(md, /> &lt;script&gt;bad&lt;\/script&gt;/);
 });
+
+test("five localized guides and home Markdown cite the verified reset policies; sitemap dates reflect content and data separately", async () => {
+  const { COPY, HOME_COPY_MODIFIED, RESET_POLICY_SOURCES } = await import("../public/assets/i18n.js");
+  const { GUIDE_MODIFIED } = await import("../src/guide.mjs");
+  const { loadSeoData } = await import("../src/seo-data.mjs");
+  const latestDate = new Date((await loadSeoData(env)).stats.latest.timestamp).toISOString().slice(0, 10);
+  const sitemap = await (await worker.fetch(new Request(`${SITE}/sitemap.xml`), env, ctx)).text();
+  const entries = new Map([...sitemap.matchAll(/<url>\s*<loc>([^<]+)<\/loc>([\s\S]*?)<lastmod>([^<]+)<\/lastmod>[\s\S]*?<\/url>/g)].map(([, url, alternates, date]) => [url, { alternates, date }]));
+  assert.equal(entries.size, 18);
+  for (const lang of Object.keys(COPY)) {
+    const root = lang === "en" ? "" : `/${lang}`;
+    const home = root || "/";
+    const guide = `${root}/guide`;
+    const paths = [home, `${root}/history`, guide];
+    for (const path of paths) {
+      const entry = entries.get(SITE + path);
+      assert.ok(entry, path);
+      assert.equal((entry.alternates.match(/hreflang=/g) || []).length, 6, path);
+    }
+    assert.equal(entries.get(SITE + home).date, [latestDate, HOME_COPY_MODIFIED].sort().at(-1), home);
+    assert.equal(entries.get(SITE + root + "/history").date, latestDate, home);
+    assert.equal(entries.get(SITE + guide).date, GUIDE_MODIFIED, guide);
+    const [html, md, homeMd] = await Promise.all([guide, guide + ".md", (root || "/index") + ".md"].map(async (path) => {
+      const result = await worker.fetch(new Request(SITE + path), env, ctx);
+      assert.equal(result.status, 200, path);
+      return result.text();
+    }));
+    assert.ok(html.includes(`<link rel="canonical" href="${SITE + guide}"`), guide);
+    const article = JSON.parse(html.match(/<script type="application\/ld\+json">([\s\S]*?)<\/script>/)[1])["@graph"].find((node) => node["@type"] === "Article");
+    assert.equal(article.datePublished, "2026-11-26", guide);
+    assert.equal(article.dateModified, GUIDE_MODIFIED, guide);
+    for (const source of Object.values(RESET_POLICY_SOURCES)) {
+      assert.ok(html.includes(`href="${source}"`), guide);
+      assert.ok(md.includes(`](${source})`), guide);
+      assert.ok(homeMd.includes(`](${source})`), home);
+    }
+    assert.ok(homeMd.includes(COPY[lang].faqs[1].a), home);
+    assert.ok(homeMd.includes(COPY[lang].faqs[2].a), home);
+  }
+  const llms = await (await worker.fetch(new Request(`${SITE}/llms.txt`), env, ctx)).text();
+  assert.match(llms, /expiry rules have not been announced/);
+  assert.match(llms, /existing weekly refresh time/);
+  assert.doesNotMatch(llms, /must be redeemed manually before it expires/);
+  for (const url of Object.values(RESET_POLICY_SOURCES)) assert.ok(llms.includes(url));
+});
+
+test("home sitemap dates use real copy date with empty history and a genuinely newer reset when present", async (t) => {
+  const { HOME_COPY_MODIFIED } = await import("../public/assets/i18n.js");
+  const { loadSeoData } = await import("../src/seo-data.mjs");
+  const { createMemoryD1 } = await import("./sqlite-d1.mjs");
+  const DB = createMemoryD1();
+  await loadSeoData({ DB }); // Mark this local database as seeded, then simulate an empty archive.
+  DB.sql.exec("DELETE FROM resets");
+  t.mock.timers.enable({ apis: ["Date"], now: new Date("2030-01-01T00:00:00Z") });
+  const readDate = async (path) => {
+    const xml = await (await worker.fetch(new Request(`${SITE}/sitemap.xml`), { DB }, ctx)).text();
+    const block = [...xml.matchAll(/<url>[\s\S]*?<\/url>/g)].map((m) => m[0]).find((item) => item.includes(`<loc>${SITE + path}</loc>`));
+    return block.match(/<lastmod>([^<]+)/)[1];
+  };
+  assert.equal(await readDate("/"), HOME_COPY_MODIFIED);
+  assert.equal(await readDate("/ja"), HOME_COPY_MODIFIED);
+  // A later real archive record must become the freshness date, not the wall clock.
+  DB.sql.prepare("INSERT INTO resets (id, timestamp, type, author_handle, author_name, url, summary_en) VALUES (?, ?, ?, ?, ?, ?, ?)").run("fixture", "2027-01-12T09:00:00Z", "regular", "@example", "Fixture", "https://example.com/reset", "Fixture");
+  assert.equal(await readDate("/"), "2027-01-12");
+  assert.equal(await readDate("/ja"), "2027-01-12");
+  assert.equal(await readDate("/history"), "2027-01-12");
+});

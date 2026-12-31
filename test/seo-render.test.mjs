@@ -239,3 +239,40 @@ test("missing originals never turn generated summaries into author text", () => 
     }
   }
 });
+
+test("five localized policy FAQs share visible answers, citations and JSON-LD without changing the live answer", async () => {
+  const { COPY, RESET_POLICY_SOURCES } = await import("../public/assets/i18n.js");
+  const { buildFaqEntries } = await import("../src/seo-jsonld.mjs");
+  const tokens = {
+    en: [/expiry rules have not been announced/, /Thursday remains scheduled/],
+    "zh-CN": [/失效规则尚未公布/, /周四仍按原计划刷新/],
+    "zh-TW": [/失效規則尚未公布/, /週四仍按原計畫更新/],
+    ja: [/有効期限のルールは未発表/, /木曜の予定は維持/],
+    ko: [/만료 규칙은 발표되지 않았습니다/, /목요일 일정은 유지/],
+  };
+  for (const lang of LANG_CODES) {
+    const data = sampleData();
+    const entries = buildFaqEntries(data, lang);
+    const html = renderFaqHtml(entries);
+    const schema = buildJsonLd(data, lang, entries)["@graph"];
+    const faq = schema.find((node) => node["@type"] === "FAQPage");
+    const dataset = schema.find((node) => node["@type"] === "Dataset");
+    assert.equal(entries[0].a, buildLiveAnswer(data, lang), lang);
+    assert.equal(dataset.dateModified, data.stats.latest.timestamp.replace("Z", ".000Z"), lang);
+    assert.match(entries[1].a, tokens[lang][0], lang);
+    assert.match(entries[2].a, tokens[lang][1], lang);
+    assert.equal(entries[1].sources[0].url, RESET_POLICY_SOURCES.banked, lang);
+    assert.deepEqual(entries[2].sources.map(({ url }) => url), [RESET_POLICY_SOURCES.dec24, RESET_POLICY_SOURCES.dec28], lang);
+    assert.match(COPY[lang].typeBankedTip, /not been announced|尚未公布|未発表|발표되지 않았습니다/, lang);
+    assert.match(COPY[lang].legendBankedTip, /not been announced|尚未公布|未発表|발표되지 않았습니다/, lang);
+    for (const [index, item] of entries.entries()) {
+      assert.ok(html.includes(escapeHtml(item.q)), lang);
+      assert.ok(html.includes(escapeHtml(item.a)), lang);
+      assert.equal(faq.mainEntity[index].acceptedAnswer.text, item.a, lang);
+      for (const source of item.sources || []) {
+        assert.ok(html.includes(`href="${source.url}"`), lang);
+      }
+    }
+    assert.equal((html.match(/class="faq-body" inert/g) || []).length, entries.length - 1, lang);
+  }
+});
