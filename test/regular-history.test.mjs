@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { computeRegularHistoryStats, validatedRegularEventTimes, SEED_RESETS } from "../src/seed-data.mjs";
-import { regularHistoryPresentation, renderRegularHistorySummary, renderRegularHistoryMarkdown } from "../src/regular-history-view.mjs";
+import { regularHistoryPresentation, renderRegularHistoryMarkdown } from "../src/regular-history-view.mjs";
 
 const end = "2026-12-31T12:00:00Z";
 const event = (id, timestamp, extra = {}) => ({id,timestamp,type:"regular",...extra});
@@ -96,26 +96,19 @@ test("five localized summary and full historical views share precise snapshot an
   assert.equal(stats.gapCount,16);
   for(const lang of ["en","zh-CN","zh-TW","ja","ko"]){
     const p=regularHistoryPresentation(stats,lang);
-    const home=renderRegularHistorySummary(stats,lang);
-    const full=renderRegularHistorySummary(stats,lang,{full:true});
     const md=renderRegularHistoryMarkdown(stats,lang,{full:true});
     const homeMd=renderRegularHistoryMarkdown(stats,lang);
-    for(const content of [home,full,md,homeMd]){
+    for(const content of [md,homeMd]){
       assert.ok(content.includes(p.count),lang);
       assert.ok(content.includes(p.interval),lang);
       assert.ok(content.includes(p.median),lang);
       assert.ok(content.includes(p.snapshot),lang);
     }
-    assert.ok(home.includes(`href="${p.historyPath}"`),lang);
     assert.ok(homeMd.includes(p.historyPath),lang);
-    assert.equal((full.match(/scope="row"/g)||[]).length,24,lang);
-    assert.equal((full.match(/<caption>/g)||[]).length,2,lang);
-    assert.ok(full.includes(p.explanation),lang);
+    assert.ok(md.includes(p.explanation),lang);
     for(const b of p.buckets){
       assert.ok(md.includes(`| ${b.hour} | ${b.count} |`),lang);
-      assert.ok(full.includes(`<th scope="row">${b.hour}</th><td>${b.count}</td>`),lang);
     }
-    assert.ok(!home.includes("regular-hour-table"));
     assert.ok(!homeMd.includes("| 00:00 |"));
   }
 });

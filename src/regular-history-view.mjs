@@ -1,6 +1,6 @@
 // Presentation of the same server-computed archive snapshot in HTML and Markdown.
 // No client hydration, partial archive, schedule estimation or new data fetch.
-import { escapeHtml, SITE_ORIGIN } from "./seo-data.mjs";
+import { SITE_ORIGIN } from "./seo-data.mjs";
 
 export const HISTORY_COPY_MODIFIED = "2026-12-31";
 
@@ -86,28 +86,6 @@ export function regularHistoryPresentation(stats, lang) {
     countLabel: copy.countLabel,
     buckets: stats.hourCounts.map((count, hour) => ({ hour: `${String(hour).padStart(2, "0")}:00`, count })),
   };
-}
-
-export function renderRegularHistorySummary(stats, lang, { full = false } = {}) {
-  const p = regularHistoryPresentation(stats, lang);
-  const paragraph = (text, cls = "section-sub") => `<p class="${cls}">${escapeHtml(text)}</p>`;
-  const table = (rows, caption) => [
-    '<table class="docs-table regular-hour-table">',
-    `<caption>${escapeHtml(caption)}</caption>`,
-    `<thead><tr><th scope="col">${escapeHtml(p.hour)}</th><th scope="col">${escapeHtml(p.countLabel)}</th></tr></thead><tbody>`,
-    ...rows.map(row => `<tr><th scope="row">${escapeHtml(row.hour)}</th><td>${row.count}</td></tr>`),
-    '</tbody></table>',
-  ].join("");
-  return [
-    `<h2 id="regularHistoryHeading" class="section-title">${escapeHtml(p.heading)}</h2>`,
-    paragraph(p.count, "regular-stat-value"),
-    paragraph(p.interval),
-    paragraph(p.median, "regular-stat-value"),
-    paragraph(p.snapshot),
-    full
-      ? `<h3 class="regular-hours-heading">${escapeHtml(p.hours)}</h3>${paragraph(p.explanation)}<div class="regular-hour-grid">${table(p.buckets.slice(0, 12), "00:00–11:59 UTC")}${table(p.buckets.slice(12), "12:00–23:59 UTC")}</div>`
-      : `<p><a class="text-link" href="${p.historyPath}">${escapeHtml(p.history)}</a></p>`,
-  ].join("");
 }
 
 export function renderRegularHistoryMarkdown(stats, lang, { full = false } = {}) {
