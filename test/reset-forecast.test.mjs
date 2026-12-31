@@ -59,22 +59,18 @@ test('existing archive owner, memo hit retains fresh labels/sample and invalidat
  const next=memoizedForecast(a,'2027-01-01T00:01:00Z');assert.equal(next.holidayWeighted.daily[0].date,'2027-01-02');assert.equal(next.sample.end,'2026-12-31');
  const inserted=memoizedForecast(ordered(...a,record('2026-11-14T10:00Z')),asOf);assert.equal(inserted.sample.positives,20);assert.notDeepEqual(inserted.coefficients,f.coefficients);
 });
-test('five locales HTML and Markdown agree on date, weighted and baseline, warning and insufficient fallback',()=>{
- const f=forecast(rows,asOf);const headings=['Reset Forecast','预测','預測','リセット予測','리셋 예측'];
- for(const [i,lang] of ['en','zh-CN','zh-TW','ja','ko'].entries()){
+test('five localized normal HTML cards show only tomorrow while Markdown preserves all model evidence',()=>{
+ const f=forecast(rows,asOf);
+ const labels=["Tomorrow’s reset probability","明天重置概率","明天重置機率","明日のリセット確率","내일 리셋 확률"];
+ for(const [i,lang] of ["en","zh-CN","zh-TW","ja","ko"].entries()){
   const p=forecastPresentation(f,lang),h=renderResetForecast(f,lang),m=renderResetForecastMarkdown(f,lang);
-  assert.equal(p.heading,headings[i]);assert.equal(p.rows.length,7);for(const text of [h,m]){
-   for(const x of [p.heading,p.intro,p.anyWeighted,p.anyBaseline,p.snapshot,p.sample,p.validation])assert.ok(text.includes(x),lang);
-   for(const r of p.rows)for(const x of Object.values(r))assert.ok(text.includes(x),lang);
-  }
-  const [front,method]=h.split('<details class="reset-forecast-method">');
-  assert.ok(method,lang);assert.ok(front.includes(p.frontAny));assert.ok(front.includes(p.frontWarning));assert.ok(front.includes(p.frontDaily));
-  assert.equal((front.match(/class="reset-forecast-day"/g)||[]).length,7,lang);
-  assert.ok(!front.includes("<table"));assert.ok(!front.includes(p.sample));assert.ok(!front.includes(p.snapshot));assert.ok(!front.includes(p.baseline));
-  assert.ok(method.includes(p.sample));assert.ok(method.includes(p.snapshot));assert.ok(method.includes(p.anyBaseline));assert.ok(method.includes(p.opm));
-  for(const [i,r] of p.rows.entries()){assert.ok(front.includes(`datetime="${r.date}"`));assert.ok(front.includes(r.weighted));assert.ok(front.includes(`style="width:${f.holidayWeighted.daily[i].probability*100}%"`));}
-  const insufficient=forecast([],asOf), ih=renderResetForecast(insufficient,lang),im=renderResetForecastMarkdown(insufficient,lang);
-  assert.ok(ih.includes(forecastPresentation(insufficient,lang).message));assert.ok(im.includes(forecastPresentation(insufficient,lang).message));assert.ok(!ih.includes('%'));
+  assert.equal(p.rows.length,7);
+  assert.equal(h,`<p id="resetForecastHeading" class="guide-answer reset-forecast-probability"><span>${labels[i]}</span> <strong>${p.rows[0].weighted}</strong></p>`);
+  assert.ok(!h.includes(p.anyWeighted));assert.ok(!h.includes(p.snapshot));assert.ok(!h.includes(p.sample));assert.ok(!h.includes("<details"));assert.ok(!h.includes("<table"));
+  for(const x of [p.heading,p.intro,p.anyWeighted,p.anyBaseline,p.snapshot,p.sample,p.validation,p.opm])assert.ok(m.includes(x),lang);
+  for(const r of p.rows)for(const x of Object.values(r))assert.ok(m.includes(x),lang);
+  const insufficient=forecast([],asOf),ih=renderResetForecast(insufficient,lang),im=renderResetForecastMarkdown(insufficient,lang);
+  assert.ok(ih.includes("<strong>—</strong>"));assert.ok(im.includes(forecastPresentation(insufficient,lang).message));assert.ok(!ih.includes('%'));
  }
 });
 
@@ -86,11 +82,15 @@ test('sparse events with century-old anchor produce only finite bounded seven-da
 });
 
 
-test('forecast visual tracks are absolute percentages including zero, tiny and full values',()=>{
+test('tomorrow-only card uses first weighted daily value, including tiny and unavailable, never seven-day aggregate',()=>{
  const f=forecast(rows,asOf);
- const values=[0,0.0001,0.001,0.25,0.5,0.9999,1];
- const synthetic={...f,holidayWeighted:{...f.holidayWeighted,daily:f.holidayWeighted.daily.map((row,i)=>({...row,probability:values[i]}))}};
- const p=forecastPresentation(synthetic,'en'),front=renderResetForecast(synthetic,'en').split('<details')[0];
- const labels=["0.0%","&lt;0.1%","0.1%","25.0%","50.0%","&gt;99.9%","100.0%"];
- for(const [i,row] of p.rows.entries()){assert.ok(front.includes(`style="width:${values[i]*100}%"`));assert.ok(front.includes(`<strong>${labels[i]}</strong>`));}
+ const labels=["0.0%","&lt;0.1%","0.1%","25.0%","50.0%","&gt;99.9%","100.0%","—"];
+ const values=[0,0.0001,0.001,0.25,0.5,0.9999,1,NaN];
+ for(const [i,value] of values.entries()){
+  const synthetic={...f,holidayWeighted:{...f.holidayWeighted,daily:f.holidayWeighted.daily.map((row,j)=>j===0?({...row,probability:value}):row)}};
+  const h=renderResetForecast(synthetic,"en");
+  assert.ok(h.includes(`<strong>${labels[i]}</strong>`));
+  assert.equal((h.match(/<strong>/g)||[]).length,1);
+  assert.doesNotMatch(h,/<time|<table|<details|2027-01/);
+ }
 });

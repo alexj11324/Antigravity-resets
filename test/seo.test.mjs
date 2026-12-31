@@ -452,7 +452,7 @@ test("localized home Markdown mirrors the intent heading and direct links withou
 });
 
 
-test("five real server-rendered history pages and home/history Markdown carry the same observed statistics", async () => {
+test("five history pages omit the new statistics UI but home/history Markdown preserve the observed data", async () => {
   const { loadSeoData } = await import("../src/seo-data.mjs");
   const { regularHistoryPresentation } = await import("../src/regular-history-view.mjs");
   const data = await loadSeoData(env);
@@ -467,21 +467,22 @@ test("five real server-rendered history pages and home/history Markdown carry th
       return res.text();
     }));
     // Snapshot milliseconds differ by response; all observed metrics are identical on frozen seed.
-    for(const content of contents) {
+    for(const content of contents.slice(1)) {
       assert.ok(content.includes(p.heading),lang);
       assert.ok(content.includes(p.count),lang);
       assert.ok(content.includes(p.median),lang);
       assert.ok(content.includes(p.snapshot),lang);
     }
     const [html,md,home]=contents;
-    assert.equal((html.match(/scope="row"/g)||[]).length,24);
+    assert.ok(!html.includes(p.heading));assert.ok(!html.includes("regular-history-summary"));
+    assert.ok(html.includes("history-table"));
     for(const b of p.buckets)assert.ok(md.includes(`| ${b.hour} | ${b.count} |`),lang);
     assert.ok(home.includes(p.historyPath));
   }
 });
 
 
-test("forecast appears in actual history and home/history Markdown in all five locales without new routes", async()=>{
+test("history shows one bottom tomorrow card and machine Markdown retains the full forecast in five locales", async()=>{
   const {loadSeoData}=await import("../src/seo-data.mjs");
   const {forecastPresentation}=await import("../src/reset-forecast-view.mjs");
   const data=await loadSeoData(env);
@@ -491,11 +492,17 @@ test("forecast appears in actual history and home/history Markdown in all five l
     const paths=[prefix+"/history",prefix+"/history.md",(prefix||"/index")+".md"];
     for(const path of paths){
       const response=await worker.fetch(new Request(SITE+path),env,ctx);assert.equal(response.status,200,path);const content=await response.text();
-      for(const text of [p.heading,p.intro,p.sample])assert.ok(content.includes(text),`${path} ${text}`);
-      if(path.endsWith("/history"))assert.ok(content.indexOf("history-table")<content.indexOf("reset-forecast-section"),path);
-      if(path.endsWith(".md")&&!path.endsWith("/history.md"))assert.ok(content.indexOf("## FAQ")<content.indexOf(`## ${p.heading}`),path);
-      if(p.message)assert.ok(content.includes(p.message));else{
-        for(const text of [p.anyWeighted,p.anyBaseline,...p.rows.flatMap(r=>Object.values(r))])assert.ok(content.includes(text),`${path} ${text}`);
+      if(path.endsWith("/history")){
+        assert.ok(content.indexOf("history-table")<content.indexOf("reset-forecast-section"),path);
+        assert.equal((content.match(/class="guide-answer reset-forecast-probability"/g)||[]).length,1,path);
+        const card=content.match(/<p id="resetForecastHeading"[^>]*>([\s\S]*?)<\/p>/)[1];
+        assert.ok(card.includes(p.message?"—":p.rows[0].weighted),path);
+        assert.doesNotMatch(content,/reset-forecast-method|reset-forecast-days|reset-forecast-table/);
+        assert.ok(!content.includes(p.snapshot));assert.ok(!content.includes(p.sample));
+      }else{
+        for(const text of [p.heading,p.intro,p.sample])assert.ok(content.includes(text),`${path} ${text}`);
+        if(!path.endsWith("/history.md"))assert.ok(content.indexOf("## FAQ")<content.indexOf(`## ${p.heading}`),path);
+        if(p.message)assert.ok(content.includes(p.message));else for(const text of [p.anyWeighted,p.anyBaseline,...p.rows.flatMap(r=>Object.values(r))])assert.ok(content.includes(text),`${path} ${text}`);
       }
     }
   }
