@@ -12,7 +12,7 @@ export const SITE_NAME = "Antigravity Resets";
 // Single source of truth lives in public/assets/i18n.js so the Worker and the
 // browser bundle can never drift apart.
 export { LANG_PATHS };
-export { formatExact, formatRelative } from "../public/assets/live-answer.js";
+export { formatExact, formatRelative, safeHttpsUrl } from "../public/assets/live-answer.js";
 
 export const LANG_CODES = Object.freeze(LANGUAGES.map((entry) => entry.code));
 
@@ -59,21 +59,6 @@ export function escapeHtml(value) {
     .replace(/'/g, "&#39;");
 }
 
-/**
- * Only absolute https URLs may become an href or a Markdown link target.
- * `escapeHtml` stops attribute breakout but says nothing about the scheme.
- * @param {unknown} value
- * @returns {string} the normalized URL, or "" when it is not safe
- */
-export function safeHttpsUrl(value) {
-  try {
-    const url = new URL(String(value ?? ""));
-    return url.protocol === "https:" ? url.toString() : "";
-  } catch {
-    return "";
-  }
-}
-
 /** Strip characters that would break inline `<script>` JSON embedding. */
 export function jsonForScript(value) {
   return JSON.stringify(value)
@@ -115,29 +100,29 @@ export async function loadSeoData(env) {
 export function pageMeta(lang) {
   const meta = {
     en: {
-      title: "Antigravity Resets — Live Quota Reset Tracker & History",
+      title: "Antigravity Reset Today? Quota Tracker & History",
       description:
-        "Did Antigravity reset today? Check the latest official quota reset, original announcements and history, or get free reset alerts.",
+        "Check today's confirmed public Antigravity quota reset in UTC, affected models, original announcements, reset history and free alerts.",
     },
     "zh-CN": {
-      title: "Antigravity Resets — 额度重置追踪、历史与提醒",
+      title: "Antigravity 今天重置了吗？额度重置追踪与历史",
       description:
-        "今天 Antigravity 重置了吗？实时追踪 @_mohansolo 与 @antigravity 发布的 Google Antigravity 官方配额重置公告，提供完整历史、提醒与免费 JSON API。",
+        "查看 UTC 今日已确认的 Antigravity 公开配额重置、受影响模型、公告原帖、历史及免费提醒。",
     },
     "zh-TW": {
-      title: "Antigravity Resets — 額度重置追蹤、歷史與提醒",
+      title: "Antigravity 今天重置了嗎？額度重置追蹤與歷史",
       description:
-        "今天 Antigravity 重置了嗎？即時追蹤 @_mohansolo 與 @antigravity 發布的 Google Antigravity 官方配額重置公告，提供完整歷史、提醒與免費 JSON API。",
+        "查看 UTC 今日已確認的 Antigravity 公開配額重置、受影響模型、公告原始貼文、歷史及免費提醒。",
     },
     ja: {
-      title: "Antigravity Resets — クォータリセットの追跡・履歴・通知",
+      title: "Antigravity は今日リセットされた？クォータ追跡・履歴",
       description:
-        "今日 Antigravity はリセットされた？@_mohansolo と @antigravity が発表する Google Antigravity の公式クォータリセットをリアルタイムで追跡。履歴、通知、無料 JSON API を提供します。",
+        "UTC 本日の確認済み Antigravity クォータリセット、対象モデル、公式告知、履歴と無料通知を確認できます。",
     },
     ko: {
-      title: "Antigravity Resets — 할당량 리셋 추적, 기록 및 알림",
+      title: "오늘 Antigravity가 리셋됐나요? 할당량 리셋 추적 및 기록",
       description:
-        "오늘 Antigravity 가 리셋되었나요? @_mohansolo 와 @antigravity 가 발표하는 Google Antigravity 공식 할당량 리셋을 실시간으로 추적합니다. 전체 기록, 알림, 무료 JSON API 제공.",
+        "UTC 오늘 확인된 공개 Antigravity 할당량 리셋, 대상 모델, 원문 공지, 기록과 무료 알림을 확인하세요.",
     },
   };
   return meta[lang] || meta.en;

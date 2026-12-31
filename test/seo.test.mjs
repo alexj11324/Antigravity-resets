@@ -175,7 +175,8 @@ test("JSON-LD graph exposes the expected entity types", () => {
 
 test("live answer degrades gracefully with no resets", () => {
   const answer = buildLiveAnswer({ stats: { latest: null }, resets: [] }, "en");
-  assert.match(answer, /No official Antigravity reset/);
+  assert.match(answer, /No latest confirmed reset is recorded/);
+  assert.match(answer, /Archive response time is unavailable/);
 });
 
 test("non-GET requests get 308 so their bodies survive the redirect", async () => {
@@ -428,4 +429,21 @@ test("home sitemap dates use real copy date with empty history and a genuinely n
   assert.equal(await readDate("/"), "2027-01-12");
   assert.equal(await readDate("/ja"), "2027-01-12");
   assert.equal(await readDate("/history"), "2027-01-12");
+});
+
+
+test("localized home Markdown mirrors the intent heading and direct links without renaming website identity", async () => {
+  const { COPY } = await import("../public/assets/i18n.js");
+  const { pageMeta } = await import("../src/seo-data.mjs");
+  for (const lang of Object.keys(COPY)) {
+    const prefix = lang === "en" ? "" : `/${lang}`;
+    const md = await (await worker.fetch(new Request(`${SITE}${prefix || "/index"}.md`), env, ctx)).text();
+    assert.ok(md.startsWith(`# ${COPY[lang].homeHeading}\n`),lang);
+    assert.notEqual(COPY[lang].homeHeading,COPY[lang].latestKicker,lang);
+    const trackerTitle = {en:"Antigravity Reset Tracker","zh-CN":"Antigravity 配额重置追踪器","zh-TW":"Antigravity 額度重置追蹤器",ja:"Antigravity リセット追跡",ko:"Antigravity 리셋 추적기"};
+    assert.equal(COPY[lang].homeHeading,trackerTitle[lang],lang);
+    for (const path of ["/guide", "/history"]) assert.ok(md.includes(`](${SITE}${prefix}${path})`),lang);
+    assert.notEqual(pageMeta(lang).title,COPY[lang].siteName,lang);
+    assert.equal(COPY[lang].siteName,"Antigravity Resets");
+  }
 });

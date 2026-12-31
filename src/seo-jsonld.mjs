@@ -1,7 +1,7 @@
 // Structured data for the tracker. Kept separate from the HTML rewriter so the
 // schema graph can be unit-tested and reused by the Markdown surface.
 
-import { buildResetAnswer } from "../public/assets/live-answer.js";
+import { buildResetAnswer, validResetTimestamp } from "../public/assets/live-answer.js";
 import { copyFor, jsonForScript, originalPostText, pageMeta, SITE_NAME, SITE_ORIGIN } from "./seo-data.mjs";
 
 const DEVELOPER_ORGANIZATION = Object.freeze({
@@ -44,10 +44,9 @@ export function buildOrganizationNode() {
  * @param {string} lang
  */
 export function buildLiveAnswer(data, lang) {
-  const resets = Array.isArray(data?.resets) ? data.resets : [];
   const latest = data?.stats?.latest;
   return buildResetAnswer(
-    { latest, oldest: resets.at(-1)?.timestamp ?? latest?.timestamp, total: data?.stats?.total ?? resets.length },
+    { latest, snapshotAt: data?.generatedAt },
     lang,
     data?.generatedAt ? new Date(data.generatedAt) : undefined,
   );
@@ -122,7 +121,7 @@ export function buildJsonLd(data, lang, faqEntries = buildFaqEntries(data, lang)
         "announcing account",
         "affected models",
       ],
-      ...(oldest && latest
+      ...(validResetTimestamp(oldest, Date.now()) && validResetTimestamp(latest, Date.now(), data?.generatedAt)
         ? {
             temporalCoverage: `${new Date(oldest.timestamp).toISOString().slice(0, 10)}/${new Date(latest.timestamp)
               .toISOString()

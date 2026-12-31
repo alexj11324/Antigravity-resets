@@ -1,6 +1,6 @@
 // 5-language UI copy for Antigravity Resets (zero em-dashes or spaced en-dashes).
 
-// Date of the latest substantive FAQ copy edit, independent of reset history.
+// Date of the latest substantive homepage/FAQ copy edit, independent of reset history.
 export const HOME_COPY_MODIFIED = "2026-12-31";
 
 export const RESET_POLICY_SOURCES = Object.freeze({
@@ -47,6 +47,11 @@ export const WEEKDAYS_SHORT = {
 export const COPY = {
   en: {
     siteName: "Antigravity Resets",
+    homeHeading: "Antigravity Reset Tracker",
+    typeUnknown: "Unknown reset type",
+    typeUnknownTip: "The archive does not specify a confirmed reset type.",
+    latestSource: "Original reset announcement",
+    heroNavLabel: "Reset sources and guides",
     subtitlePrefix: "Live Antigravity reset tracker watching",
     subtitleSuffix: "for official quota resets, so you do not have to.",
     hereNow: "here now",
@@ -56,7 +61,7 @@ export const COPY = {
     tzVarun: "Varun time",
     tzLocal: "Local time",
     tzSwitch: "Switch timezone",
-    latestKicker: "LATEST ANTIGRAVITY RESET",
+    latestKicker: "Did Antigravity reset today?",
     upcomingExpectedBadge: "🗓 EXPECTED RESET",
     upcomingWatchBadge: "⚠️ RESET WATCH",
     upcomingExpectedByPrefix: "Antigravity reset expected by",
@@ -168,6 +173,11 @@ export const COPY = {
 
   "zh-CN": {
     siteName: "Antigravity Resets",
+    homeHeading: "Antigravity 配额重置追踪器",
+    typeUnknown: "重置类型未说明",
+    typeUnknownTip: "档案未说明已确认的重置类型。",
+    latestSource: "重置公告原帖",
+    heroNavLabel: "重置来源与指南",
     subtitlePrefix: "实时追踪",
     subtitleSuffix: "发布的 Antigravity 官方配额重置公告，替你省去反复刷新 X 的麻烦。",
     hereNow: "人在线",
@@ -177,7 +187,7 @@ export const COPY = {
     tzVarun: "太平洋时间",
     tzLocal: "本地时间",
     tzSwitch: "切换时区",
-    latestKicker: "最近一次 ANTIGRAVITY 重置",
+    latestKicker: "Antigravity 今天重置了吗？",
     upcomingExpectedBadge: "🗓 预计重置",
     upcomingWatchBadge: "⚠️ 潜在重置观察",
     upcomingExpectedByPrefix: "预计将在以下时间前重置：",
@@ -289,6 +299,11 @@ export const COPY = {
 
   "zh-TW": {
     siteName: "Antigravity Resets",
+    homeHeading: "Antigravity 額度重置追蹤器",
+    typeUnknown: "重置類型未說明",
+    typeUnknownTip: "檔案未說明已確認的重置類型。",
+    latestSource: "重置公告原始貼文",
+    heroNavLabel: "重置來源與指南",
     subtitlePrefix: "即時追蹤",
     subtitleSuffix: "發佈的 Antigravity 官方配額重置公告，替你省去反覆刷新 X 的麻煩。",
     hereNow: "人線上",
@@ -298,7 +313,7 @@ export const COPY = {
     tzVarun: "太平洋時間",
     tzLocal: "本地時間",
     tzSwitch: "切換時區",
-    latestKicker: "最近一次 ANTIGRAVITY 重置",
+    latestKicker: "Antigravity 今天重置了嗎？",
     upcomingExpectedBadge: "🗓 預計重置",
     upcomingWatchBadge: "⚠️ 潛在重置觀察",
     upcomingExpectedByPrefix: "預計於以下時間前重置：",
@@ -410,6 +425,11 @@ export const COPY = {
 
   ja: {
     siteName: "Antigravity Resets",
+    homeHeading: "Antigravity リセット追跡",
+    typeUnknown: "リセット種別不明",
+    typeUnknownTip: "記録には確認済みのリセット種別が記載されていません。",
+    latestSource: "リセットの元の告知",
+    heroNavLabel: "リセットの出典とガイド",
     subtitlePrefix: "公式アカウント",
     subtitleSuffix: "の Antigravity クォータリセット告知をリアルタイム追跡します。",
     hereNow: "人が閲覧中",
@@ -419,7 +439,7 @@ export const COPY = {
     tzVarun: "太平洋時間",
     tzLocal: "現地時間",
     tzSwitch: "タイムゾーンを切り替え",
-    latestKicker: "最新の ANTIGRAVITY リセット",
+    latestKicker: "Antigravity は今日リセットされた？",
     upcomingExpectedBadge: "🗓 リセット予定",
     upcomingWatchBadge: "⚠️ リセット警戒",
     upcomingExpectedByPrefix: "次回リセット予定時刻:",
@@ -531,6 +551,11 @@ export const COPY = {
 
   ko: {
     siteName: "Antigravity Resets",
+    homeHeading: "Antigravity 리셋 추적기",
+    typeUnknown: "리셋 유형 불명",
+    typeUnknownTip: "기록에 확인된 리셋 유형이 명시되지 않았습니다.",
+    latestSource: "리셋 원문 공지",
+    heroNavLabel: "리셋 출처 및 가이드",
     subtitlePrefix: "공식 계정",
     subtitleSuffix: "의 Antigravity 할당량 리셋 공지를 실시간으로 추적합니다.",
     hereNow: "명 접속 중",
@@ -540,7 +565,7 @@ export const COPY = {
     tzVarun: "태평양 시간",
     tzLocal: "현지 시간",
     tzSwitch: "시간대 전환",
-    latestKicker: "최근 ANTIGRAVITY 리셋",
+    latestKicker: "오늘 Antigravity가 리셋됐나요?",
     upcomingExpectedBadge: "🗓 리셋 예정",
     upcomingWatchBadge: "⚠️ 리셋 예고 관찰",
     upcomingExpectedByPrefix: "예상 리셋 시각:",

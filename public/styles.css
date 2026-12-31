@@ -771,6 +771,20 @@ body {
   color: var(--muted);
 }
 
+.home-heading {
+  font-size: clamp(1.4rem, 3.2vw, 1.85rem);
+  margin-bottom: 10px;
+  overflow-wrap: anywhere;
+}
+
+.hero-links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 16px;
+  margin-top: 12px;
+  font-size: 0.9rem;
+}
+
 /* Answer-first sentence: the one line an answer engine can lift verbatim. */
 .live-answer {
   margin: 12px 0 0;
