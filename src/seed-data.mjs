@@ -384,3 +384,105 @@ export function computeStats(resets) {
     bankedCount: sorted.filter((r) => r.type === "banked").length,
   };
 }
+
+// A full timestamp with an explicit UTC offset is required. Date.parse alone
+// accepts date-only/naive strings and silently rolls some invalid dates over.
+function regularInstant(value) {
+  if (typeof value !== "string") return NaN;
+  const m = /^(\d{4})-(\d{2})-(\d{2})T(\d{2}):(\d{2}):(\d{2})(?:\.\d+)?(Z|[+-]\d{2}:\d{2})$/.exec(value);
+  if (!m) return NaN;
+  const [, y, mo, d, h, mi, sec, offset] = m;
+  const year = Number(y), month = Number(mo), day = Number(d);
+  const leap = year % 4 === 0 && (year % 100 !== 0 || year % 400 === 0);
+  const monthDays = [31, leap ? 29 : 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31];
+  if (!year || month < 1 || month > 12 || day < 1 || day > monthDays[month - 1] ||
+      Number(h) > 23 || Number(mi) > 59 || Number(sec) > 59 ||
+      (offset !== "Z" && (Number(offset.slice(1, 3)) > 23 || Number(offset.slice(4)) > 59))) return NaN;
+  return Date.parse(value);
+}
+
+const DAY_MS = 24 * 60 * 60 * 1000;
+const identityText = value => typeof value === "string" && value.trim() ? value.trim() : null;
+
+/**
+ * Observed historical statistics, not a schedule or a model prediction.
+ * Input is the confirmed resets table (all provenance types). Group duplicate
+ * identities first, including contradictory rows, so a conflicting group
+ * contributes nothing rather than choosing a favorable version.
+ */
+function snapshotMillis(asOf) {
+  const end = asOf instanceof Date ? asOf.getTime() : regularInstant(asOf);
+  if (!Number.isFinite(end)) throw new RangeError("A valid explicit archive snapshot time is required");
+  return end;
+}
+
+export function validatedRegularEventTimes(resets, asOf) {
+  const end = snapshotMillis(asOf);
+
+  // IDs and tweet IDs are separate namespaces; x-<tweetId> is the real stored
+  // ID convention for X posts, so it also supplies the tweet identity if absent.
+  const rows = [];
+  for (const item of Array.isArray(resets) ? resets : []) {
+    if (!item || typeof item !== "object") continue;
+    const id = identityText(item.id);
+    const explicitTweet = identityText(item.tweetId);
+    const encodedTweet = id?.match(/^x-(\d+)$/)?.[1] ?? null;
+    const tweets = [...new Set([explicitTweet, encodedTweet].filter(Boolean))];
+    const keys = [...(id ? [`id:${id}`] : []), ...tweets.map(tweet => `tweet:${tweet}`)];
+    if (!keys.length) continue;
+    rows.push({ keys, tweets, time: regularInstant(item.timestamp), type: item.type,
+      confirmed: item.status == null || item.status === "confirmed" });
+  }
+
+  const parent = rows.map((_, i) => i);
+  function root(i) {
+    while (parent[i] !== i) {
+      parent[i] = parent[parent[i]];
+      i = parent[i];
+    }
+    return i;
+  }
+  const seen = new Map();
+  rows.forEach((row, i) => {
+    for (const key of row.keys) {
+      if (seen.has(key)) parent[root(i)] = root(seen.get(key));
+      else seen.set(key, i);
+    }
+  });
+  const groups = new Map();
+  rows.forEach((row, i) => {
+    const group = root(i);
+    if (!groups.has(group)) groups.set(group, []);
+    groups.get(group).push(row);
+  });
+
+  const times = [];
+  for (const group of groups.values()) {
+    const first = group[0];
+    const tweetIds = new Set(group.flatMap(row => row.tweets));
+    if (tweetIds.size > 1 || !Number.isFinite(first.time) || first.time > end ||
+      group.some(row => row.type !== "regular" || !row.confirmed || row.time !== first.time)) continue;
+    times.push(first.time);
+  }
+  return times.sort((a, b) => a - b);
+}
+
+export function computeRegularHistoryStats(resets, asOf) {
+  const end = snapshotMillis(asOf);
+  const start = end - 30 * DAY_MS;
+  const times = validatedRegularEventTimes(resets, asOf);
+  const gaps = times.slice(1).map((time, i) => (time - times[i]) / DAY_MS).sort((a, b) => a - b);
+  const mid = Math.floor(gaps.length / 2);
+  const medianGapDays = !gaps.length ? null : gaps.length % 2 ? gaps[mid] : (gaps[mid - 1] + gaps[mid]) / 2;
+  const hourCounts = Array(24).fill(0);
+  for (const time of times) hourCounts[new Date(time).getUTCHours()]++;
+  return {
+    asOf: new Date(end).toISOString(),
+    windowStart: new Date(start).toISOString(),
+    count30d: times.filter(time => time > start).length,
+    sampleCount: times.length,
+    gapCount: gaps.length,
+    medianGapDays,
+    hourCounts,
+  };
+}

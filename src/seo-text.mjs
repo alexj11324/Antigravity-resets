@@ -16,6 +16,7 @@ import {
   SITE_ORIGIN,
   SITE_NAME,
 } from "./seo-data.mjs";
+import { HISTORY_COPY_MODIFIED, renderRegularHistoryMarkdown } from "./regular-history-view.mjs";
 import { resetTypeKey, validResetTimestamp } from "../public/assets/live-answer.js";
 import { buildFaqEntries, buildLiveAnswer } from "./seo-jsonld.mjs";
 import { GUIDE_MODIFIED, GUIDE_PATH } from "./guide.mjs";
@@ -132,6 +133,8 @@ export async function renderMarkdown(env, lang) {
     `- **${copy.statAvg || "AVG. RESET INTERVAL"}:** ${data.stats.avgIntervalDays.toFixed(1)}${copy.daysSuffix || "d"}`,
     `- **${copy.statLongest || "LONGEST WAIT"}:** ${data.stats.longestWaitDays.toFixed(1)}${copy.daysSuffix || "d"}`,
     "",
+    renderRegularHistoryMarkdown(data.regularHistoryStats, lang),
+    "",
     "## Antigravity reset announcements",
     "",
     announcements || "_No verified announcements yet._",
@@ -240,7 +243,7 @@ export async function renderSitemap(env) {
   const latestResetDate = validResetTimestamp(data.stats.latest, new Date(data.generatedAt).getTime(), data.generatedAt)
     ? new Date(data.stats.latest.timestamp).toISOString().slice(0, 10)
     : null;
-  const lastmod = latestResetDate ?? new Date().toISOString().slice(0, 10);
+  const historyLastmod = latestResetDate && latestResetDate > HISTORY_COPY_MODIFIED ? latestResetDate : HISTORY_COPY_MODIFIED;
   const homeLastmod = latestResetDate && latestResetDate > HOME_COPY_MODIFIED ? latestResetDate : HOME_COPY_MODIFIED;
   const API_DOCS_LASTMOD = "2026-11-26";
 
@@ -285,7 +288,7 @@ export async function renderSitemap(env) {
           "  <url>",
           `    <loc>${SITE_ORIGIN}${path}</loc>`,
           `    ${historyAlternates}`,
-          `    <lastmod>${lastmod}</lastmod>`,
+          `    <lastmod>${historyLastmod}</lastmod>`,
           "    <changefreq>daily</changefreq>",
           "    <priority>0.8</priority>",
           "  </url>",
